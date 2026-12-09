@@ -144,6 +144,12 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     background-color: var(--workbench-surface);
     color: var(--workbench-on-surface);

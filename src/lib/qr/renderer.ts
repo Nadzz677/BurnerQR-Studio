@@ -136,6 +136,7 @@ export function getCardMetadata(state: EditorState): CardMetadata {
           ? pw || '(EMPTY)'
           : '•'.repeat(Math.max(8, pw.length));
 
+    const customNote = state.wifi.guestNote?.trim();
     return {
       kicker: 'WI-FI ACCESS',
       badge: `${state.wifi.security}${state.wifi.hidden ? ' • HIDDEN' : ''}`,
@@ -143,7 +144,9 @@ export function getCardMetadata(state: EditorState): CardMetadata {
       primaryValue: state.wifi.ssid.trim() || 'UNTITLED_NET',
       secondaryLabel: 'PASSPHRASE',
       secondaryValue,
-      helperCopy: 'Point your phone camera at the code to join automatically',
+      helperCopy: customNote
+        ? customNote
+        : 'Point your phone camera at the code to join automatically',
     };
   }
 
@@ -261,7 +264,7 @@ export function buildCardSvg(
   <text x="${innerX + innerW}" y="${footerY + 70}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" fill="${theme.muted}">ECC-${state.ecc}</text>
 
   <line x1="${innerX}" y1="${footerY + 86}" x2="${innerX + innerW}" y2="${footerY + 86}" stroke="${theme.divider}" stroke-width="1"/>
-  <text x="${innerX}" y="${footerY + 104}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(meta.helperCopy)}</text>
+  <text x="${innerX}" y="${footerY + 104}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateText(meta.helperCopy, 52))}</text>
 </svg>`;
 
   return { svg, width, height };
@@ -283,11 +286,11 @@ export function downloadSvg(svgString: string, filename: string): void {
   triggerDownload(blob, filename);
 }
 
-export async function downloadCardPng(
+export async function renderCardPngBlob(
   state: EditorState,
   matrix: QrMatrixResult,
   scale = 3
-): Promise<{ width: number; height: number }> {
+): Promise<{ blob: Blob; filename: string; width: number; height: number }> {
   const { svg, width, height } = buildCardSvg(state, matrix);
   const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(svgBlob);
@@ -310,9 +313,9 @@ export async function downloadCardPng(
     ctx.scale(scale, scale);
     ctx.drawImage(img, 0, 0, width, height);
 
-    const pngBlob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => {
+        if (result) resolve(result);
         else reject(new Error('Failed to encode PNG'));
       }, 'image/png');
     });
@@ -321,10 +324,28 @@ export async function downloadCardPng(
       .primaryValue.toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-    triggerDownload(pngBlob, `burnerqr-${safeSlug || 'card'}.png`);
 
-    return { width: width * scale, height: height * scale };
+    return {
+      blob,
+      filename: `burnerqr-${safeSlug || 'card'}.png`,
+      width: width * scale,
+      height: height * scale,
+    };
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export async function downloadCardPng(
+  state: EditorState,
+  matrix: QrMatrixResult,
+  scale = 3
+): Promise<{ width: number; height: number }> {
+  const { blob, filename, width, height } = await renderCardPngBlob(
+    state,
+    matrix,
+    scale
+  );
+  triggerDownload(blob, filename);
+  return { width, height };
 }

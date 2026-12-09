@@ -10,6 +10,7 @@
     downloadCardPng,
     downloadSvg,
     getCardMetadata,
+    renderCardPngBlob,
     renderQrModulesSvg,
   } from '../qr/renderer';
 
@@ -24,6 +25,11 @@
   let { editor, matrix, toastMessage, onDismissToast, onNotify }: Props = $props();
 
   let exportingPng = $state(false);
+  let sharingCard = $state(false);
+  const canShareFiles =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof File !== 'undefined';
 
   const theme = $derived(CARD_THEMES[editor.surfaceTheme]);
   const meta = $derived(getCardMetadata(editor));
@@ -91,6 +97,73 @@
   function handlePrintCard() {
     window.print();
   }
+
+  function buildCopyText(): string {
+    if (editor.mode === 'wifi') {
+      const lines = [
+        `SSID: ${editor.wifi.ssid.trim() || 'UNTITLED_NET'}`,
+        editor.wifi.security === 'None'
+          ? 'Security: Open (No Password)'
+          : `Password: ${editor.wifi.password}`,
+      ];
+      if (editor.wifi.guestNote?.trim()) {
+        lines.push(`Note: ${editor.wifi.guestNote.trim()}`);
+      }
+      return lines.join('\n');
+    }
+    if (editor.mode === 'link') {
+      return editor.link.payload.trim() || 'https://burnerqr.local';
+    }
+    return [
+      editor.vcard.name.trim(),
+      editor.vcard.org.trim(),
+      editor.vcard.phone.trim(),
+      editor.vcard.email.trim(),
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  async function handleCopyDetails() {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) {
+      onNotify('Clipboard access is unavailable in this browser context.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(buildCopyText());
+      onNotify('Copied card details to clipboard.');
+    } catch {
+      onNotify('Unable to copy to clipboard.');
+    }
+  }
+
+  async function handleShareCard() {
+    if (!canShareFiles || sharingCard) return;
+    sharingCard = true;
+    try {
+      const { blob, filename } = await renderCardPngBlob(editor, matrix, 3);
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: `BurnerQR: ${meta.primaryValue}`,
+          text: buildCopyText(),
+        });
+      } else {
+        await navigator.share({
+          title: `BurnerQR: ${meta.primaryValue}`,
+          files: [file],
+        });
+      }
+      onNotify('Opened system share sheet.');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+      onNotify('Share canceled or unsupported on this device.');
+    } finally {
+      sharingCard = false;
+    }
+  }
 </script>
 
 <section
@@ -111,7 +184,7 @@
     <div
       id="printable-card-sheet"
       class="relative w-full flex items-center justify-center {isCutout
-        ? 'p-5 border border-dashed border-on-surface-variant/60 bg-white/60 rounded-none'
+        ? 'p-3 sm:p-5 border border-dashed border-on-surface-variant/60 bg-white/60 rounded-none'
         : ''}"
     >
       {#if isCutout}
@@ -126,7 +199,7 @@
       {/if}
 
       <article
-        class="relative w-full {isWallpaper ? 'max-w-[310px]' : 'max-w-sm'} rounded-md border p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change {cardSurfaceClasses}"
+        class="relative w-full {isWallpaper ? 'max-w-[300px] sm:max-w-[310px]' : 'max-w-sm'} rounded-md border p-4 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change {cardSurfaceClasses}"
       >
         <span
           class="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t border-l border-current opacity-45"
@@ -167,7 +240,7 @@
           <div class="p-3 rounded-sm border {qrFrameClasses}">
             <svg
               viewBox={`0 0 ${matrix.size} ${matrix.size}`}
-              class="w-48 h-48 block"
+              class="w-40 h-40 sm:w-48 sm:h-48 block"
               shape-rendering={editor.qrStyle === 'square' ? 'crispEdges' : 'geometricPrecision'}
               role="img"
               aria-label={`Generated QR code for ${meta.primaryValue}`}
@@ -249,7 +322,7 @@
         <span>{exportingPng ? 'Rendering PNG...' : 'Download PNG'}</span>
       </button>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+      <div class="grid grid-cols-2 gap-gutter-sm">
         <button
           type="button"
           onclick={handleExportSvg}
@@ -272,6 +345,35 @@
           </svg>
           <span>Print Card</span>
         </button>
+
+        <button
+          type="button"
+          onclick={handleCopyDetails}
+          class="{canShareFiles ? '' : 'col-span-2'} inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-colors duration-state-change"
+        >
+          <svg viewBox="0 0 20 20" class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="7" y="7" width="9" height="10" rx="1.2" />
+            <path d="M4.5 13H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v.5" stroke-linecap="round" />
+          </svg>
+          <span>Copy Details</span>
+        </button>
+
+        {#if canShareFiles}
+          <button
+            type="button"
+            disabled={sharingCard}
+            onclick={handleShareCard}
+            class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container-high disabled:opacity-60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-colors duration-state-change"
+          >
+            <svg viewBox="0 0 20 20" class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="14.5" cy="5" r="2" />
+              <circle cx="5.5" cy="10" r="2" />
+              <circle cx="14.5" cy="15" r="2" />
+              <path d="M7.3 9.1L12.7 5.9M7.3 10.9L12.7 14.1" stroke-linecap="round" />
+            </svg>
+            <span>{sharingCard ? 'Sharing...' : 'Share Card'}</span>
+          </button>
+        {/if}
       </div>
     </div>
 

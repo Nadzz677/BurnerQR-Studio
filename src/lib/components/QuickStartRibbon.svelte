@@ -17,7 +17,7 @@
 
 <section
   aria-labelledby="quick-start-heading"
-  class="no-print border-b border-outline bg-surface-container px-gutter-md lg:px-gutter-xl py-5"
+  class="no-print border-b border-outline bg-surface-container px-gutter-md lg:px-gutter-xl py-3.5 sm:py-5"
 >
   <div class="flex flex-col gap-gutter-md">
     <div class="flex items-center justify-between gap-gutter-sm">

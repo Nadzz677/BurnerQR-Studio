@@ -21,10 +21,10 @@
 
   let showInputPassword = $state(false);
 
-  const modes: { id: QrMode; label: string }[] = [
-    { id: 'wifi', label: 'Wi-Fi Access' },
-    { id: 'link', label: 'Burner Link' },
-    { id: 'vcard', label: 'vCard Contact' },
+  const modes: { id: QrMode; label: string; shortLabel: string }[] = [
+    { id: 'wifi', label: 'Wi-Fi Access', shortLabel: 'Wi-Fi' },
+    { id: 'link', label: 'Burner Link', shortLabel: 'Link' },
+    { id: 'vcard', label: 'vCard Contact', shortLabel: 'vCard' },
   ];
 
   const securities: { value: WifiSecurity; label: string }[] = [
@@ -100,7 +100,7 @@
     <div
       role="tablist"
       aria-label="Payload Mode"
-      class="grid grid-cols-1 sm:grid-cols-3 p-1 rounded bg-surface-container border border-outline gap-1"
+      class="grid grid-cols-3 p-1 rounded bg-surface-container border border-outline gap-1"
     >
       {#each modes as modeItem}
         {@const active = editor.mode === modeItem.id}
@@ -116,7 +116,8 @@
             ? 'bg-surface-container-high text-on-surface border border-outline-variant'
             : 'text-on-surface-variant hover:text-on-surface border border-transparent'}"
         >
-          <span>{modeItem.label}</span>
+          <span class="sm:hidden">{modeItem.shortLabel}</span>
+          <span class="hidden sm:inline">{modeItem.label}</span>
         </button>
       {/each}
     </div>
@@ -142,7 +143,7 @@
             type="text"
             bind:value={editor.wifi.ssid}
             placeholder="Enter network SSID"
-            class="w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2.5 font-mono text-mono-md text-on-surface placeholder:text-on-surface-variant focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change"
+            class="w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface placeholder:text-on-surface-variant focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change"
           />
         </label>
 
@@ -165,7 +166,7 @@
               bind:value={editor.wifi.password}
               disabled={editor.wifi.security === 'None'}
               placeholder={editor.wifi.security === 'None' ? 'No password required' : 'Enter passphrase'}
-              class="w-full rounded bg-surface-container-low border border-outline pl-3 pr-11 py-2.5 font-mono text-mono-md text-on-surface placeholder:text-on-surface-variant disabled:opacity-50 focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change"
+              class="w-full rounded bg-surface-container-low border border-outline pl-3 pr-11 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface placeholder:text-on-surface-variant disabled:opacity-50 focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change"
             />
             <button
               type="button"
@@ -241,6 +242,24 @@
             </div>
           </div>
         </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase">
+              Guest Note (Optional)
+            </span>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+              {(editor.wifi.guestNote ?? '').length}/64
+            </span>
+          </div>
+          <input
+            type="text"
+            maxlength="64"
+            bind:value={editor.wifi.guestNote}
+            placeholder="e.g. Room 4B • Checkout 11:00 AM"
+            class="w-full rounded bg-surface-container-low border border-outline px-3 py-2 font-mono text-[16px] sm:text-mono-md text-on-surface placeholder:text-on-surface-variant focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change"
+          />
+        </label>
       </div>
     {:else if editor.mode === 'link'}
       <div
@@ -263,7 +282,7 @@
             type="text"
             bind:value={editor.link.title}
             placeholder="Short label for card header"
-            class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-mono-md text-on-surface placeholder:text-on-surface-variant focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change"
+            class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface placeholder:text-on-surface-variant focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change"
           />
         </label>
 
@@ -275,7 +294,7 @@
             rows="3"
             bind:value={editor.link.payload}
             placeholder="https://... or plain text payload"
-            class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-mono-md text-on-surface placeholder:text-on-surface-variant focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change resize-none"
+            class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface placeholder:text-on-surface-variant focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none transition-colors duration-state-change resize-none"
           ></textarea>
         </label>
       </div>
@@ -301,7 +320,7 @@
               type="text"
               bind:value={editor.vcard.name}
               placeholder="Full name"
-              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
+              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
             />
           </label>
           <label class="flex flex-col gap-gutter-xs">
@@ -312,7 +331,7 @@
               type="text"
               bind:value={editor.vcard.org}
               placeholder="Company or studio"
-              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
+              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
             />
           </label>
           <label class="flex flex-col gap-gutter-xs">
@@ -321,7 +340,7 @@
               type="tel"
               bind:value={editor.vcard.phone}
               placeholder="+1 555 0100"
-              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
+              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
             />
           </label>
           <label class="flex flex-col gap-gutter-xs">
@@ -330,7 +349,7 @@
               type="email"
               bind:value={editor.vcard.email}
               placeholder="name@domain.com"
-              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
+              class="w-full rounded bg-surface-container-low border border-outline px-3 py-2.5 font-mono text-[16px] sm:text-mono-md text-on-surface focus:border-safety-orange focus:ring-1 focus:ring-safety-orange focus:outline-none"
             />
           </label>
         </div>

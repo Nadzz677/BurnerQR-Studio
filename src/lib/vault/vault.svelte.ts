@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type {
   AutoWipeTimer,
+  CardDecor,
   CardFormat,
   CardTheme,
   EccLevel,
@@ -23,6 +24,7 @@ export interface VaultEntry {
   surfaceTheme: CardTheme;
   qrStyle: QrStyle;
   cardFormat: CardFormat;
+  cardDecor?: CardDecor;
   ecc: EccLevel;
   showPasswordOnCard: boolean;
   timer: AutoWipeTimer;
@@ -202,6 +204,7 @@ class VaultStore {
       surfaceTheme: state.surfaceTheme,
       qrStyle: state.qrStyle,
       cardFormat: state.cardFormat,
+      cardDecor: state.cardDecor,
       ecc: state.ecc,
       showPasswordOnCard: state.showPasswordOnCard,
       timer: state.timer,
@@ -241,6 +244,10 @@ class VaultStore {
     if (!entry) return null;
 
     const snapshot = clonePlain(entry);
+    snapshot.wifi = {
+      ...snapshot.wifi,
+      guestNote: snapshot.wifi.guestNote ?? '',
+    };
     if (entry.singleScan) {
       await this.purge(id);
     }

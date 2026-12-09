@@ -6,6 +6,7 @@ export type EccLevel = 'L' | 'M' | 'Q' | 'H';
 export type QrStyle = 'square' | 'rounded' | 'pixel';
 export type CardTheme = 'bench-paper' | 'obsidian' | 'hospitality' | 'blueprint';
 export type CardFormat = 'Standard Card' | 'Lock-Screen 9:16' | 'Print Cutout';
+export type CardDecor = 'decorated' | 'minimal';
 export type AutoWipeTimer = 'Never' | '1 Hour' | '24 Hours' | 'Single Scan';
 
 export interface WifiData {
@@ -13,6 +14,7 @@ export interface WifiData {
   password: string;
   security: WifiSecurity;
   hidden: boolean;
+  guestNote?: string;
 }
 
 export interface LinkData {
@@ -35,6 +37,7 @@ export interface EditorState {
   surfaceTheme: CardTheme;
   qrStyle: QrStyle;
   cardFormat: CardFormat;
+  cardDecor: CardDecor;
   ecc: EccLevel;
   showPasswordOnCard: boolean;
   timer: AutoWipeTimer;

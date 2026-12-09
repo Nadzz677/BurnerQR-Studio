@@ -31,9 +31,9 @@
 </script>
 
 <header
-  class="no-print min-h-14 shrink-0 border-b border-outline bg-surface-container px-gutter-md lg:px-gutter-lg py-2 flex flex-wrap items-center justify-between gap-gutter-md"
+  class="no-print min-h-14 shrink-0 border-b border-outline bg-surface-container px-3 sm:px-gutter-md lg:px-gutter-lg py-2 flex items-center justify-between gap-2 sm:gap-gutter-md"
 >
-  <div class="flex items-center gap-3">
+  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
     <div
       class="w-7 h-7 rounded bg-obsidian-dark flex items-center justify-center shrink-0"
       aria-hidden="true"
@@ -65,13 +65,16 @@
     </div>
   </div>
 
-  <div class="flex items-center gap-gutter-sm">
+  <div class="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
     <div
-      class="hidden sm:flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-surface-container-low border border-outline"
+      class="flex items-center gap-gutter-xs px-2 sm:px-3 py-1 rounded-full bg-surface-container-low border border-outline"
       title={isOnline ? 'Local runtime active, zero data sent' : 'Running offline from local cache'}
     >
       <span class="w-1.5 h-1.5 rounded-full bg-verified-green shrink-0" aria-hidden="true"></span>
-      <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+      <span class="sm:hidden font-mono text-mono-sm text-on-surface-variant tabular-nums">
+        0 KB
+      </span>
+      <span class="hidden sm:inline font-mono text-mono-sm text-on-surface-variant tabular-nums">
         {isOnline ? 'Offline Ready • 0 KB Sent' : 'Offline Mode • 0 KB Sent'}
       </span>
     </div>

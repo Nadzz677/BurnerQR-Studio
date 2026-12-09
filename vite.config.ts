@@ -10,7 +10,14 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'generateSW',
-      includeAssets: ['favicon.svg', 'icon-192.svg', 'icon-512.svg'],
+      includeAssets: [
+        'favicon.svg',
+        'icon-192.svg',
+        'icon-512.svg',
+        'icon-192.png',
+        'icon-512.png',
+        'apple-touch-icon.png',
+      ],
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
       },
@@ -22,6 +29,18 @@ export default defineConfig({
         background_color: '#EAE8E3',
         display: 'standalone',
         icons: [
+          {
+            src: 'icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
           {
             src: 'icon-192.svg',
             sizes: '192x192',

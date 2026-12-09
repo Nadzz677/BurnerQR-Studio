@@ -9,7 +9,7 @@ import {
   generateQrMatrix,
   type EditorState,
 } from './encoder';
-import { CARD_THEMES, renderQrModulesSvg } from './renderer';
+import { CARD_THEMES, buildCardSvg, getCardMetadata, renderQrModulesSvg } from './renderer';
 
 describe('QR Payload Encoder', () => {
   it('escapes special characters in Wi-Fi SSID and password', () => {
@@ -98,5 +98,36 @@ describe('QR Payload Encoder', () => {
     expect(square).toContain('<rect x=');
     expect(rounded).toContain('rx="0.28"');
     expect(pixel).toContain('<circle cx=');
+  });
+
+  it('displays optional Wi-Fi guestNote on card metadata and SVG without altering QR payload', () => {
+    const state: EditorState = {
+      mode: 'wifi',
+      wifi: {
+        ssid: 'VILLA_GUEST',
+        password: 'sunlight-2026',
+        security: 'WPA2/WPA3',
+        hidden: false,
+        guestNote: 'Room 4B • Checkout 11:00 AM',
+      },
+      link: { title: 'TEMP', payload: 'https://example.com' },
+      vcard: { name: 'Ada', org: '', phone: '', email: '' },
+      surfaceTheme: 'hospitality',
+      qrStyle: 'rounded',
+      cardFormat: 'Standard Card',
+      ecc: 'M',
+      showPasswordOnCard: true,
+      timer: '24 Hours',
+    };
+
+    const payload = buildPayload(state);
+    expect(payload).toBe('WIFI:T:WPA;S:VILLA_GUEST;P:sunlight-2026;H:false;;');
+
+    const meta = getCardMetadata(state);
+    expect(meta.helperCopy).toBe('Room 4B • Checkout 11:00 AM');
+
+    const matrix = generateQrMatrix(payload, state.ecc);
+    const { svg } = buildCardSvg(state, matrix);
+    expect(svg).toContain('Room 4B • Checkout 11:00 AM');
   });
 });

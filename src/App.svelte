@@ -27,6 +27,7 @@
       password: 'Tactile-Grid-09!',
       security: 'WPA2/WPA3',
       hidden: false,
+      guestNote: '',
     },
     link: {
       title: 'TEMP_DROP_04',
@@ -41,6 +42,7 @@
     surfaceTheme: 'bench-paper',
     qrStyle: 'square',
     cardFormat: 'Standard Card',
+    cardDecor: 'decorated',
     ecc: 'H',
     showPasswordOnCard: false,
     timer: '24 Hours',
@@ -56,6 +58,10 @@
         document.documentElement.setAttribute('data-theme', 'dark');
       } else {
         document.documentElement.removeAttribute('data-theme');
+      }
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', next === 'dark' ? '#151513' : '#EAE8E3');
       }
     }
     if (typeof localStorage !== 'undefined') {
@@ -87,6 +93,7 @@
     editor.surfaceTheme = entry.surfaceTheme;
     editor.qrStyle = entry.qrStyle;
     editor.cardFormat = entry.cardFormat;
+    editor.cardDecor = entry.cardDecor ?? 'decorated';
     editor.ecc = entry.ecc;
     editor.showPasswordOnCard = entry.showPasswordOnCard;
     editor.timer = entry.timer;

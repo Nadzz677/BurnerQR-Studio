@@ -35,7 +35,7 @@
   >
     <aside
       aria-label="Burner Vault"
-      class="w-full max-w-md bg-surface-container border-l border-outline p-gutter-lg flex flex-col gap-gutter-md min-h-screen max-h-screen"
+      class="w-full max-w-md bg-surface-container border-l border-outline p-gutter-md sm:p-gutter-lg pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-gutter-md h-dvh"
     >
       <header class="flex items-center justify-between border-b border-outline pb-3">
         <div class="flex items-center gap-gutter-sm">

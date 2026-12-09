@@ -44,7 +44,7 @@
     qrStyle: 'square',
     cardFormat: 'Standard Card',
     cardDecor: 'decorated',
-    ecc: 'H',
+    ecc: 'M',
     showPasswordOnCard: false,
     timer: '24 Hours',
     customTimerValue: 30,

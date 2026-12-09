@@ -35,7 +35,6 @@
     typeof File !== 'undefined';
 
   const rawPayload = $derived(buildPayload(editor));
-  const isDenseQr = $derived(matrix.version >= 10 && editor.ecc === 'H');
 
   const theme = $derived(CARD_THEMES[editor.surfaceTheme] ?? CARD_THEMES['bench-paper']);
   const meta = $derived(getCardMetadata(editor));
@@ -44,6 +43,9 @@
 
   const isWallpaper = $derived(editor.cardFormat === 'Lock-Screen 9:16');
   const isCutout = $derived(editor.cardFormat === 'Print Cutout');
+  const isSquare = $derived(editor.cardFormat === 'Square 1:1');
+  const isWide = $derived(editor.cardFormat === 'Wide Badge');
+  const isTent = $derived(editor.cardFormat === 'Table Tent');
   const isDecorated = $derived(editor.cardDecor === 'decorated');
 
   const cardThemeClass = $derived(`card-theme-${theme.id}`);
@@ -221,7 +223,13 @@
       {/if}
 
       <article
-        class="card-surface {cardThemeClass} {cardTextureClass} relative w-full overflow-hidden {isWallpaper ? 'max-w-[330px] sm:max-w-[350px]' : 'max-w-md'} rounded-md border p-5 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change"
+        class="card-surface {cardThemeClass} {cardTextureClass} relative w-full overflow-hidden {isWallpaper
+          ? 'max-w-[330px] sm:max-w-[350px]'
+          : isWide
+            ? 'max-w-lg'
+            : isSquare
+              ? 'max-w-[400px]'
+              : 'max-w-md'} rounded-md border p-5 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change"
       >
         {#if isDecorated && editor.surfaceTheme === 'obsidian'}
           <span class="pointer-events-none absolute top-0 left-0 right-0 h-[3px] bg-safety-orange" aria-hidden="true"></span>
@@ -251,6 +259,12 @@
           <div class="pt-10 pb-3 border-b border-dashed border-current/25 text-center">
             <span class="font-mono text-mono-sm tracking-widest opacity-55 uppercase">
               LOCK-SCREEN SAFE ZONE
+            </span>
+          </div>
+        {:else if isTent}
+          <div class="pt-3 pb-3 border-b border-dashed border-current/30 text-center">
+            <span class="font-mono text-mono-sm tracking-widest opacity-60 uppercase">
+              FOLD LINE (TABLE TENT)
             </span>
           </div>
         {/if}
@@ -291,51 +305,52 @@
           </span>
         </header>
 
-        <div class="flex flex-col items-center justify-center py-2 gap-1.5">
-          {#if isDecorated}
-            <span class="font-mono text-[9px] tracking-[0.2em] opacity-55 uppercase">
-              SCAN TARGET
-            </span>
-          {/if}
-          <div class="relative">
+        <div class="{isWide ? 'grid grid-cols-1 sm:grid-cols-[auto_1fr] items-center gap-6 pt-1' : 'flex flex-col gap-gutter-md'}">
+          <div class="flex flex-col items-center justify-center {isWide ? 'py-1' : 'py-2'} gap-1.5">
             {#if isDecorated}
-              <span class="pointer-events-none absolute -top-1.5 -left-1.5 w-3.5 h-3.5 border-t-2 border-l-2 border-safety-orange" aria-hidden="true"></span>
-              <span class="pointer-events-none absolute -top-1.5 -right-1.5 w-3.5 h-3.5 border-t-2 border-r-2 border-safety-orange" aria-hidden="true"></span>
-              <span class="pointer-events-none absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 border-b-2 border-l-2 border-safety-orange" aria-hidden="true"></span>
-              <span class="pointer-events-none absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 border-b-2 border-r-2 border-safety-orange" aria-hidden="true"></span>
+              <span class="font-mono text-[9px] tracking-[0.2em] opacity-55 uppercase">
+                SCAN TARGET
+              </span>
             {/if}
-            <div class="card-qr-frame p-3 rounded-sm border">
-              <svg
-                viewBox={`0 0 ${matrix.size} ${matrix.size}`}
-                class="w-44 h-44 sm:w-52 sm:h-52 block"
-                shape-rendering={editor.qrStyle === 'square' ? 'crispEdges' : 'geometricPrecision'}
-                role="img"
-                aria-label={`Generated QR code for ${meta.primaryValue}`}
-              >
-                {#each qrShapes as shape}
-                  {#if shape.type === 'circle'}
-                    <circle cx={shape.cx} cy={shape.cy} r={shape.r} fill={theme.fg} />
-                  {:else if shape.type === 'polygon'}
-                    <polygon points={shape.points} fill={theme.fg} />
-                  {:else if shape.type === 'path'}
-                    <path d={shape.d} fill={theme.fg} />
-                  {:else}
-                    <rect
-                      x={shape.x}
-                      y={shape.y}
-                      width={shape.width}
-                      height={shape.height}
-                      rx={shape.rx}
-                      fill={theme.fg}
-                    />
-                  {/if}
-                {/each}
-              </svg>
+            <div class="relative">
+              {#if isDecorated}
+                <span class="pointer-events-none absolute -top-1.5 -left-1.5 w-3.5 h-3.5 border-t-2 border-l-2 border-safety-orange" aria-hidden="true"></span>
+                <span class="pointer-events-none absolute -top-1.5 -right-1.5 w-3.5 h-3.5 border-t-2 border-r-2 border-safety-orange" aria-hidden="true"></span>
+                <span class="pointer-events-none absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 border-b-2 border-l-2 border-safety-orange" aria-hidden="true"></span>
+                <span class="pointer-events-none absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 border-b-2 border-r-2 border-safety-orange" aria-hidden="true"></span>
+              {/if}
+              <div class="card-qr-frame p-3 rounded-sm border">
+                <svg
+                  viewBox={`0 0 ${matrix.size} ${matrix.size}`}
+                  class="{isWide ? 'w-36 h-36 sm:w-40 sm:h-40' : isSquare ? 'w-40 h-40 sm:w-44 sm:h-44' : 'w-44 h-44 sm:w-52 sm:h-52'} block"
+                  shape-rendering={editor.qrStyle === 'square' ? 'crispEdges' : 'geometricPrecision'}
+                  role="img"
+                  aria-label={`Generated QR code for ${meta.primaryValue}`}
+                >
+                  {#each qrShapes as shape}
+                    {#if shape.type === 'circle'}
+                      <circle cx={shape.cx} cy={shape.cy} r={shape.r} fill={theme.fg} />
+                    {:else if shape.type === 'polygon'}
+                      <polygon points={shape.points} fill={theme.fg} />
+                    {:else if shape.type === 'path'}
+                      <path d={shape.d} fill={theme.fg} />
+                    {:else}
+                      <rect
+                        x={shape.x}
+                        y={shape.y}
+                        width={shape.width}
+                        height={shape.height}
+                        rx={shape.rx}
+                        fill={theme.fg}
+                      />
+                    {/if}
+                  {/each}
+                </svg>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="border-t border-current/20 pt-3.5 pb-1 flex flex-col gap-3.5">
+          <div class="{isWide ? 'pt-0 border-t-0' : 'border-t border-current/20 pt-3.5'} pb-1 flex flex-col gap-3.5 min-w-0">
           {#snippet fieldIcon(icon: CardFieldIcon)}
             {#if icon === 'user'}
               <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
@@ -420,6 +435,7 @@
             {meta.helperCopy}
           </p>
         </div>
+        </div>
       </article>
     </div>
   </div>
@@ -444,12 +460,8 @@
         <span class="font-mono text-mono-sm text-on-surface">
           {#if matrix.overflow}
             Payload Truncated • Exceeds QR Max Capacity
-          {:else if matrix.effectiveEcc && matrix.effectiveEcc !== editor.ecc}
-            Auto-Stepped to ECC-{matrix.effectiveEcc} • High Density
           {:else if !contrast.scannable}
             Low Contrast Warning
-          {:else if isDenseQr}
-            Dense QR (V{matrix.version}) • Try ECC-M
           {:else}
             {theme.statusLabel}
           {/if}

@@ -311,4 +311,38 @@ describe('QR Payload Encoder', () => {
     expect(pw).toMatch(/[0-9]/);
     expect(pw).toMatch(/[!@#$%^&*\-_=+?]/);
   });
+
+  it('renders distinct SVG layouts for all 6 card formats', () => {
+    const base: EditorState = {
+      mode: 'wifi',
+      wifi: { ssid: 'TEST_NET', password: 'secret-password', security: 'WPA2/WPA3', hidden: false },
+      link: { title: '', payload: '' },
+      vcard: { name: '', org: '', phone: '', email: '' },
+      surfaceTheme: 'bench-paper',
+      qrStyle: 'square',
+      cardFormat: 'Standard Card',
+      cardDecor: 'decorated',
+      ecc: 'M',
+      showPasswordOnCard: false,
+      timer: '24 Hours',
+      customTimerValue: 30,
+      customTimerUnit: 'minutes',
+    };
+
+    const matrix = generateQrMatrix(buildPayload(base), base.ecc);
+    const std = buildCardSvg({ ...base, cardFormat: 'Standard Card' }, matrix);
+    const wall = buildCardSvg({ ...base, cardFormat: 'Lock-Screen 9:16' }, matrix);
+    const cut = buildCardSvg({ ...base, cardFormat: 'Print Cutout' }, matrix);
+    const sq = buildCardSvg({ ...base, cardFormat: 'Square 1:1' }, matrix);
+    const wide = buildCardSvg({ ...base, cardFormat: 'Wide Badge' }, matrix);
+    const tent = buildCardSvg({ ...base, cardFormat: 'Table Tent' }, matrix);
+
+    expect(std.width).toBe(440);
+    expect(wall.height).toBeGreaterThan(std.height);
+    expect(cut.width).toBe(480);
+    expect(sq.width).toBe(460);
+    expect(wide.width).toBe(640);
+    expect(wide.width).toBeGreaterThan(wide.height);
+    expect(tent.svg).toContain('FOLD LINE (TABLE TENT)');
+  });
 });

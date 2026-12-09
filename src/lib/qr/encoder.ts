@@ -15,7 +15,13 @@ export type CardTheme =
   | 'mint-lab'
   | 'ochre'
   | 'slate';
-export type CardFormat = 'Standard Card' | 'Lock-Screen 9:16' | 'Print Cutout';
+export type CardFormat =
+  | 'Standard Card'
+  | 'Lock-Screen 9:16'
+  | 'Print Cutout'
+  | 'Square 1:1'
+  | 'Wide Badge'
+  | 'Table Tent';
 export type CardDecor = 'decorated' | 'minimal';
 export type AutoWipeTimer = 'Never' | '1 Hour' | '24 Hours' | 'Single Scan' | 'Custom';
 export type CustomTimerUnit = 'minutes' | 'hours' | 'days';
@@ -70,13 +76,6 @@ export interface ContrastResult {
   formatted: string;
   scannable: boolean;
 }
-
-export const ECC_RECOVERY_MAP: Record<EccLevel, string> = {
-  L: '7% RECOVERY',
-  M: '15% RECOVERY',
-  Q: '25% RECOVERY',
-  H: '30% RECOVERY',
-};
 
 const PW_LOWER = 'abcdefghijklmnopqrstuvwxyz';
 const PW_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

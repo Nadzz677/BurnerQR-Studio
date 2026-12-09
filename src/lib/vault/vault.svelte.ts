@@ -62,7 +62,14 @@ const VALID_THEMES = new Set<CardTheme>([
   'slate',
 ]);
 const VALID_QR_STYLES = new Set<QrStyle>(['square', 'rounded', 'pixel', 'diamond', 'bars', 'leaf']);
-const VALID_FORMATS = new Set<CardFormat>(['Standard Card', 'Lock-Screen 9:16', 'Print Cutout']);
+const VALID_FORMATS = new Set<CardFormat>([
+  'Standard Card',
+  'Lock-Screen 9:16',
+  'Print Cutout',
+  'Square 1:1',
+  'Wide Badge',
+  'Table Tent',
+]);
 const VALID_DECORS = new Set<CardDecor>(['decorated', 'minimal']);
 const VALID_ECC = new Set<EccLevel>(['L', 'M', 'Q', 'H']);
 const VALID_TIMERS = new Set<AutoWipeTimer>(['Never', '1 Hour', '24 Hours', 'Single Scan', 'Custom']);

@@ -444,27 +444,33 @@ export function buildCardSvg(
 
   const isWallpaper = state.cardFormat === 'Lock-Screen 9:16';
   const isCutout = state.cardFormat === 'Print Cutout';
-  const primaryMaxChars = isWallpaper ? 23 : 27;
+  const isSquare = state.cardFormat === 'Square 1:1';
+  const isWide = state.cardFormat === 'Wide Badge';
+  const isTent = state.cardFormat === 'Table Tent';
+
+  const primaryMaxChars = isWallpaper ? 23 : isWide ? 22 : 27;
   const primaryLines = wrapWords(meta.primaryValue, primaryMaxChars, 2);
   const extraPrimaryOffset = primaryLines.length > 1 ? 24 : 0;
   const extraItemsCount = Math.max(0, meta.secondaryItems.length - 1);
   const extraHeight = extraItemsCount * 20 + extraPrimaryOffset;
 
-  const width = isWallpaper ? 390 : isCutout ? 480 : 440;
-  const height = (isWallpaper ? 694 : isCutout ? 596 : 550) + extraHeight;
+  const width = isWallpaper ? 390 : isCutout ? 480 : isSquare ? 460 : isWide ? 640 : 440;
+  const height = isWide
+    ? 360 + Math.max(0, extraHeight - 10)
+    : (isWallpaper ? 694 : isCutout ? 596 : isSquare ? 480 : isTent ? 640 : 550) + extraHeight;
   const cardPad = isCutout ? 28 : 0;
   const cardX = cardPad;
   const cardY = cardPad;
   const cardW = width - cardPad * 2;
   const cardH = height - cardPad * 2;
-  const topOffset = isWallpaper ? 156 : 0;
+  const topOffset = isWallpaper ? 156 : isTent ? 74 : 0;
 
   const innerX = cardX + 26;
   const innerW = cardW - 52;
   const headerY = cardY + topOffset + 24;
-  const qrBoxSize = isWallpaper ? 228 : 228;
-  const qrX = cardX + (cardW - qrBoxSize) / 2;
-  const qrY = headerY + (isDecorated ? 40 : 34);
+  const qrBoxSize = isWide ? 204 : isSquare ? 186 : 228;
+  const qrX = isWide ? innerX + 4 : cardX + (cardW - qrBoxSize) / 2;
+  const qrY = isWide ? headerY + 42 : headerY + (isDecorated ? 40 : 34);
   const qrPad = 14;
   const qrInner = qrBoxSize - qrPad * 2;
   const footerY = qrY + qrBoxSize + 24;
@@ -577,7 +583,12 @@ export function buildCardSvg(
       <text x="${width / 2}" y="76" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" letter-spacing="1.2" fill="${theme.muted}" opacity="0.65">LOCK-SCREEN SAFE ZONE</text>
       <line x1="${innerX}" y1="140" x2="${innerX + innerW}" y2="140" stroke="${theme.divider}" stroke-dasharray="3 3" stroke-width="1"/>
     `
-    : '';
+    : isTent
+      ? `
+        <text x="${width / 2}" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="${theme.muted}" opacity="0.65">FOLD LINE (TABLE TENT)</text>
+        <line x1="${innerX}" y1="64" x2="${innerX + innerW}" y2="64" stroke="${theme.divider}" stroke-dasharray="5 4" stroke-width="1"/>
+      `
+      : '';
 
   const modeIconSvg = !isDecorated
     ? ''
@@ -608,6 +619,7 @@ export function buildCardSvg(
     `
     : `<text x="${innerX + innerW}" y="${headerY + 9}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" fill="${theme.muted}">${badgeText}</text>`;
 
+  const qrTargetLabelX = qrX + qrBoxSize / 2;
   const qrViewfinder = isDecorated
     ? `
       <g stroke="#E84C14" stroke-width="1.8" fill="none" stroke-linecap="square">
@@ -616,37 +628,44 @@ export function buildCardSvg(
         <path d="M ${qrX - 5} ${qrY + qrBoxSize - 9} V ${qrY + qrBoxSize + 5} H ${qrX + 9}"/>
         <path d="M ${qrX + qrBoxSize - 9} ${qrY + qrBoxSize + 5} H ${qrX + qrBoxSize + 5} V ${qrY + qrBoxSize - 9}"/>
       </g>
-      <text x="${cardX + cardW / 2}" y="${qrY - 8}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" letter-spacing="1.4" fill="${theme.muted}" opacity="0.65">SCAN TARGET</text>
+      <text x="${qrTargetLabelX}" y="${qrY - 8}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" letter-spacing="1.4" fill="${theme.muted}" opacity="0.65">SCAN TARGET</text>
     `
     : '';
 
+  const contentX = isWide ? qrX + qrBoxSize + 28 : innerX;
+  const contentY = isWide ? qrY - 4 : footerY;
+  const contentW = isWide ? innerX + innerW - contentX : innerW;
+
   const eccText = `ECC-${state.ecc}`;
-  const secBaseY = footerY + 57 + extraPrimaryOffset;
+  const secBaseY = contentY + 57 + extraPrimaryOffset;
   const eccBadge = isDecorated
     ? `
-      <rect x="${innerX + innerW - 50}" y="${secBaseY + 5}" width="50" height="17" rx="3" fill="${theme.fg}" fill-opacity="0.07" stroke="${theme.divider}" stroke-width="0.8"/>
-      <text x="${innerX + innerW - 25}" y="${secBaseY + 17}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="${theme.fg}" opacity="0.85">${eccText}</text>
+      <rect x="${contentX + contentW - 50}" y="${secBaseY + 5}" width="50" height="17" rx="3" fill="${theme.fg}" fill-opacity="0.07" stroke="${theme.divider}" stroke-width="0.8"/>
+      <text x="${contentX + contentW - 25}" y="${secBaseY + 17}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="${theme.fg}" opacity="0.85">${eccText}</text>
     `
-    : `<text x="${innerX + innerW}" y="${secBaseY + 18}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" fill="${theme.muted}">${eccText}</text>`;
+    : `<text x="${contentX + contentW}" y="${secBaseY + 18}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" fill="${theme.muted}">${eccText}</text>`;
 
-  const primaryIconSvg = renderFieldIconSvg(meta.primaryIcon, innerX, footerY + 18, theme.muted);
+  const primaryIconSvg = renderFieldIconSvg(meta.primaryIcon, contentX, contentY + 18, theme.muted);
   const primaryTextSvg = primaryLines
     .map(
       (line, idx) =>
-        `<text x="${innerX + 18}" y="${footerY + 30 + idx * 24}" font-family="Inter, sans-serif" font-size="20" font-weight="700" fill="${theme.fg}">${escapeXml(line)}</text>`
+        `<text x="${contentX + 18}" y="${contentY + 30 + idx * 24}" font-family="Inter, sans-serif" font-size="${isWide ? 19 : 20}" font-weight="700" fill="${theme.fg}">${escapeXml(line)}</text>`
     )
     .join('');
 
   const secondaryLinesSvg = meta.secondaryItems
     .map((item, idx) => {
       const lineY = secBaseY + 19 + idx * 20;
-      const iconSvg = renderFieldIconSvg(item.icon, innerX, lineY - 10, theme.muted);
-      const maxChars = idx === 0 ? 30 : 38;
-      return `${iconSvg}<text x="${innerX + 18}" y="${lineY}" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="500" fill="${theme.fg}">${escapeXml(truncateText(item.text, maxChars))}</text>`;
+      const iconSvg = renderFieldIconSvg(item.icon, contentX, lineY - 10, theme.muted);
+      const maxChars = idx === 0 ? (isWide ? 24 : 30) : isWide ? 30 : 38;
+      return `${iconSvg}<text x="${contentX + 18}" y="${lineY}" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="500" fill="${theme.fg}">${escapeXml(truncateText(item.text, maxChars))}</text>`;
     })
     .join('');
 
   const dividerOffset = extraItemsCount * 20 + extraPrimaryOffset;
+  const contentSectionDivider = isWide
+    ? ''
+    : `<line x1="${innerX}" y1="${footerY - 10}" x2="${innerX + innerW}" y2="${footerY - 10}" stroke="${theme.divider}" stroke-width="1"/>`;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   ${surfaceDefs ? `<defs>${surfaceDefs}</defs>` : ''}
@@ -668,17 +687,17 @@ export function buildCardSvg(
     ${modulesSvg}
   </svg>
 
-  <line x1="${innerX}" y1="${footerY - 10}" x2="${innerX + innerW}" y2="${footerY - 10}" stroke="${theme.divider}" stroke-width="1"/>
-  <text x="${innerX}" y="${footerY + 6}" font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="${theme.muted}">${escapeXml(meta.primaryLabel)}</text>
+  ${contentSectionDivider}
+  <text x="${contentX}" y="${contentY + 6}" font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="${theme.muted}">${escapeXml(meta.primaryLabel)}</text>
   ${primaryIconSvg}
   ${primaryTextSvg}
 
-  <text x="${innerX}" y="${secBaseY}" font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="${theme.muted}">${escapeXml(meta.secondaryLabel)}</text>
+  <text x="${contentX}" y="${secBaseY}" font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="${theme.muted}">${escapeXml(meta.secondaryLabel)}</text>
   ${secondaryLinesSvg}
   ${eccBadge}
 
-  <line x1="${innerX}" y1="${footerY + 94 + dividerOffset}" x2="${innerX + innerW}" y2="${footerY + 94 + dividerOffset}" stroke="${theme.divider}" stroke-width="1"/>
-  <text x="${innerX}" y="${footerY + 114 + dividerOffset}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateText(meta.helperCopy, 52))}</text>
+  <line x1="${contentX}" y1="${contentY + 94 + dividerOffset}" x2="${contentX + contentW}" y2="${contentY + 94 + dividerOffset}" stroke="${theme.divider}" stroke-width="1"/>
+  <text x="${contentX}" y="${contentY + 114 + dividerOffset}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateText(meta.helperCopy, isWide ? 42 : 52))}</text>
 </svg>`;
 
   return { svg, width, height };

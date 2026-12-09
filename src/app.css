@@ -186,6 +186,85 @@
   font-variant-numeric: tabular-nums;
 }
 
+@property --rainbow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes rainbow-spin {
+  to {
+    --rainbow-angle: 360deg;
+  }
+}
+
+.rainbow-glow-pill {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9999px;
+}
+
+.rainbow-glow-pill::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--rainbow-angle),
+    #ff3b30,
+    #ff9500,
+    #ffd60a,
+    #30d158,
+    #00c7be,
+    #0a84ff,
+    #bf5af2,
+    #ff375f,
+    #ff3b30
+  );
+  filter: blur(12px);
+  opacity: 0.72;
+  z-index: -2;
+  animation: rainbow-spin 4s linear infinite;
+  transition: opacity 180ms ease-out, filter 180ms ease-out;
+}
+
+.rainbow-glow-pill:hover::before {
+  opacity: 0.95;
+  filter: blur(15px);
+}
+
+.rainbow-glow-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--rainbow-angle),
+    #ff3b30,
+    #ff9500,
+    #ffd60a,
+    #30d158,
+    #00c7be,
+    #0a84ff,
+    #bf5af2,
+    #ff375f,
+    #ff3b30
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: -1;
+  animation: rainbow-spin 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rainbow-glow-pill::before,
+  .rainbow-glow-pill::after {
+    animation: none;
+  }
+}
+
 @media print {
   @page {
     size: auto;

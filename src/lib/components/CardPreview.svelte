@@ -435,12 +435,8 @@
         type="button"
         disabled={exportingPng}
         onclick={handleDownloadPng}
-        class="group relative w-full overflow-hidden inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-gradient-to-b from-[#F05A24]/92 to-[#E84C14]/88 backdrop-blur-md border border-white/30 text-on-safety-orange font-label text-label-md shadow-[0_8px_26px_-6px_rgba(232,76,20,0.55),inset_0_1px_0_rgba(255,255,255,0.38)] hover:-translate-y-0.5 hover:shadow-[0_12px_34px_-4px_rgba(232,76,20,0.75),inset_0_1px_0_rgba(255,255,255,0.48)] active:translate-y-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-safety-orange focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-all duration-150"
+        class="rainbow-glow-pill group w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-[#141518]/90 backdrop-blur-md text-[#F6F5F2] font-label text-label-md shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-transform duration-150"
       >
-        <span
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-        ></span>
         <svg viewBox="0 0 20 20" class="relative w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
           <path d="M10 3.5V12.5M10 12.5L6.5 9M10 12.5L13.5 9" stroke-linecap="round" stroke-linejoin="round" />
           <path d="M4 15.5H16" stroke-linecap="round" />

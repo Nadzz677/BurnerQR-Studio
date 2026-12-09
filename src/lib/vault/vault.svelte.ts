@@ -310,6 +310,123 @@ class VaultStore {
     if (entry.expiresAt === null) return 'NEVER';
     return formatDuration(entry.expiresAt - this.now);
   }
+
+  exportVaultJson(): string {
+    const payload = {
+      app: 'BurnerQR Studio',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      entries: clonePlain(this.entries),
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  async importVaultJson(rawText: string): Promise<{ imported: number; skippedExpired: number }> {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      throw new Error('Invalid JSON file.');
+    }
+
+    const rawEntries = Array.isArray(parsed)
+      ? parsed
+      : typeof parsed === 'object' &&
+          parsed !== null &&
+          Array.isArray((parsed as { entries?: unknown }).entries)
+        ? (parsed as { entries: unknown[] }).entries
+        : null;
+
+    if (!rawEntries) {
+      throw new Error('Unrecognized BurnerQR Vault backup format.');
+    }
+
+    const current = Date.now();
+    let imported = 0;
+    let skippedExpired = 0;
+    const mergedMap = new Map<string, VaultEntry>(
+      this.entries.map((item) => [item.id, item])
+    );
+
+    const toPersist: VaultEntry[] = [];
+
+    for (const candidate of rawEntries) {
+      if (typeof candidate !== 'object' || candidate === null) continue;
+      const item = candidate as Partial<VaultEntry>;
+      if (
+        typeof item.id !== 'string' ||
+        typeof item.label !== 'string' ||
+        (item.mode !== 'wifi' && item.mode !== 'link' && item.mode !== 'vcard') ||
+        !item.wifi ||
+        !item.link ||
+        !item.vcard
+      ) {
+        continue;
+      }
+
+      const expiresAt = typeof item.expiresAt === 'number' ? item.expiresAt : null;
+      if (expiresAt !== null && expiresAt <= current) {
+        skippedExpired++;
+        continue;
+      }
+
+      const normalized: VaultEntry = {
+        id: item.id,
+        label: item.label,
+        subtitle: typeof item.subtitle === 'string' ? item.subtitle : item.mode.toUpperCase(),
+        mode: item.mode,
+        wifi: {
+          ssid: String(item.wifi.ssid ?? ''),
+          password: String(item.wifi.password ?? ''),
+          security: item.wifi.security ?? 'WPA2/WPA3',
+          hidden: Boolean(item.wifi.hidden),
+          guestNote: String(item.wifi.guestNote ?? ''),
+        },
+        link: {
+          title: String(item.link.title ?? ''),
+          payload: String(item.link.payload ?? ''),
+        },
+        vcard: {
+          name: String(item.vcard.name ?? ''),
+          org: String(item.vcard.org ?? ''),
+          phone: String(item.vcard.phone ?? ''),
+          email: String(item.vcard.email ?? ''),
+        },
+        surfaceTheme: item.surfaceTheme ?? 'bench-paper',
+        qrStyle: item.qrStyle ?? 'square',
+        cardFormat: item.cardFormat ?? 'Standard Card',
+        cardDecor: item.cardDecor ?? 'decorated',
+        ecc: item.ecc ?? 'H',
+        showPasswordOnCard: Boolean(item.showPasswordOnCard),
+        timer: item.timer ?? '24 Hours',
+        customTimerValue: typeof item.customTimerValue === 'number' ? item.customTimerValue : 30,
+        customTimerUnit: item.customTimerUnit ?? 'minutes',
+        createdAt: typeof item.createdAt === 'number' ? item.createdAt : current,
+        expiresAt,
+        singleScan: Boolean(item.singleScan),
+      };
+
+      mergedMap.set(normalized.id, normalized);
+      toPersist.push(normalized);
+      imported++;
+    }
+
+    if (toPersist.length > 0) {
+      this.entries = Array.from(mergedMap.values()).sort((a, b) => b.createdAt - a.createdAt);
+      if (typeof indexedDB !== 'undefined') {
+        try {
+          const db = await this.getDb();
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          await Promise.all(toPersist.map((entry) => tx.store.put(entry)));
+          await tx.done;
+        } catch {
+          // Keep in-memory entries if IDB write fails
+        }
+      }
+    }
+
+    return { imported, skippedExpired };
+  }
 }
 
 export const vaultStore = new VaultStore();

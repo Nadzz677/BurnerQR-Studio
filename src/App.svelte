@@ -124,6 +124,36 @@
     notify('All entries purged from local vault.');
   }
 
+  function handleExportVault() {
+    const json = vaultStore.exportVaultJson();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const stamp = new Date().toISOString().slice(0, 10);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `burnerqr-vault-${stamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify(`Exported ${vaultStore.entries.length} vault card(s) to local JSON.`);
+  }
+
+  async function handleImportVault(rawText: string) {
+    try {
+      const { imported, skippedExpired } = await vaultStore.importVaultJson(rawText);
+      if (imported === 0 && skippedExpired === 0) {
+        notify('No valid vault cards found in file.');
+      } else if (skippedExpired > 0) {
+        notify(`Imported ${imported} card(s); skipped ${skippedExpired} expired.`);
+      } else {
+        notify(`Imported ${imported} card(s) into local vault.`);
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to import vault file.');
+    }
+  }
+
   onMount(() => {
     if (typeof localStorage !== 'undefined') {
       const savedTheme = localStorage.getItem(THEME_KEY);
@@ -179,5 +209,7 @@
     onLoad={handleLoadFromVault}
     onPurge={handlePurgeFromVault}
     onPurgeAll={handlePurgeAllFromVault}
+    onExportVault={handleExportVault}
+    onImportVault={handleImportVault}
   />
 </div>

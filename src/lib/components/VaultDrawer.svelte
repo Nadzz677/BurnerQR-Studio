@@ -9,10 +9,35 @@
     onLoad: (id: string) => void;
     onPurge: (id: string) => void;
     onPurgeAll: () => void;
+    onExportVault: () => void;
+    onImportVault: (rawText: string) => Promise<void>;
   }
 
-  let { open, entries, getCountdown, onClose, onLoad, onPurge, onPurgeAll }: Props = $props();
+  let {
+    open,
+    entries,
+    getCountdown,
+    onClose,
+    onLoad,
+    onPurge,
+    onPurgeAll,
+    onExportVault,
+    onImportVault,
+  }: Props = $props();
   let confirmingPurgeAll = $state(false);
+  let fileInputEl = $state<HTMLInputElement | null>(null);
+
+  async function handleFileSelected(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      await onImportVault(text);
+    } finally {
+      input.value = '';
+    }
+  }
 
   $effect(() => {
     if (!open || entries.length === 0) {
@@ -85,6 +110,43 @@
             {confirmingPurgeAll ? 'Confirm Wipe?' : 'Purge All'}
           </button>
         {/if}
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-2 rounded bg-surface-container-low border border-outline">
+        <button
+          type="button"
+          disabled={entries.length === 0}
+          onclick={onExportVault}
+          class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface hover:bg-surface-container-high disabled:opacity-45 transition-colors duration-state-change"
+        >
+          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-safety-orange" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M8 2.5V9.5M8 9.5L5.2 6.7M8 9.5L10.8 6.7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 12.5H13" stroke-linecap="round" />
+          </svg>
+          <span>Export .json</span>
+        </button>
+
+        <button
+          type="button"
+          onclick={() => fileInputEl?.click()}
+          class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface hover:bg-surface-container-high transition-colors duration-state-change"
+        >
+          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-on-surface-variant" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M8 9.5V2.5M8 2.5L5.2 5.3M8 2.5L10.8 5.3" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 12.5H13" stroke-linecap="round" />
+          </svg>
+          <span>Import .json</span>
+        </button>
+
+        <input
+          bind:this={fileInputEl}
+          type="file"
+          accept=".json,application/json"
+          onchange={handleFileSelected}
+          class="hidden"
+          aria-hidden="true"
+          tabindex="-1"
+        />
       </div>
 
       <div class="flex flex-col gap-gutter-sm overflow-y-auto flex-1 pr-0.5">

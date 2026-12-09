@@ -10,7 +10,7 @@ import {
   type EditorState,
 } from './encoder';
 import { CARD_THEMES, buildCardSvg, getCardMetadata, renderQrModulesSvg } from './renderer';
-import { computeExpiry } from '../vault/vault.svelte';
+import { computeExpiry, vaultStore } from '../vault/vault.svelte';
 
 describe('QR Payload Encoder', () => {
   it('escapes special characters in Wi-Fi SSID and password', () => {
@@ -191,5 +191,52 @@ describe('QR Payload Encoder', () => {
       expiresAt: base + 60 * 1000,
       singleScan: false,
     });
+  });
+
+  it('exports and imports Vault JSON while skipping expired entries', async () => {
+    await vaultStore.purgeAll();
+    const saved = await vaultStore.saveFromEditor({
+      mode: 'wifi',
+      wifi: {
+        ssid: 'TRANSFER_NET',
+        password: 'amber-orbit-9021',
+        security: 'WPA2/WPA3',
+        hidden: false,
+        guestNote: 'Desk 4B',
+      },
+      link: { title: '', payload: '' },
+      vcard: { name: '', org: '', phone: '', email: '' },
+      surfaceTheme: 'hospitality',
+      qrStyle: 'bars',
+      cardFormat: 'Standard Card',
+      cardDecor: 'decorated',
+      ecc: 'H',
+      showPasswordOnCard: false,
+      timer: 'Custom',
+      customTimerValue: 45,
+      customTimerUnit: 'minutes',
+    });
+
+    const exported = JSON.parse(vaultStore.exportVaultJson()) as {
+      version: number;
+      entries: Array<Record<string, unknown>>;
+    };
+    expect(exported.version).toBe(1);
+    expect(exported.entries.length).toBe(1);
+
+    // Inject an expired card into the JSON payload
+    exported.entries.push({
+      ...exported.entries[0],
+      id: 'v-expired-test',
+      label: 'EXPIRED_NET',
+      expiresAt: Date.now() - 10_000,
+    });
+
+    await vaultStore.purgeAll();
+    const res = await vaultStore.importVaultJson(JSON.stringify(exported));
+    expect(res).toEqual({ imported: 1, skippedExpired: 1 });
+    expect(vaultStore.entries.length).toBe(1);
+    expect(vaultStore.entries[0].id).toBe(saved.id);
+    expect(vaultStore.entries[0].wifi.guestNote).toBe('Desk 4B');
   });
 });

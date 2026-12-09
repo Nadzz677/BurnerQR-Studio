@@ -50,10 +50,10 @@
           Card Styling &amp; Local Vault
         </h3>
         <p class="font-body text-body-md text-on-surface-variant text-pretty">
-          Switch between 10 curated card themes including Bench Paper, Obsidian, Hospitality, and
-          Blueprint, choose Standard, 9:16 Lock-Screen, or Cutout print formats, toggle password
-          visibility on the card, and let the local IndexedDB Vault automatically purge expired
-          passes.
+          Switch between 10 curated card themes and 6 QR module styles, choose Standard, 9:16
+          Lock-Screen, or Cutout print formats, set fixed or custom auto-wipe timers, and export
+          or import your local Vault as a .json file to move cards across devices with zero cloud
+          accounts.
         </p>
       </article>
     </div>
@@ -253,6 +253,21 @@
       <article class="p-gutter-lg flex flex-col gap-gutter-xs">
         <div class="flex items-baseline gap-gutter-sm">
           <span class="font-mono text-mono-md text-on-surface-variant tabular-nums">03</span>
+          <h3 class="font-headline text-headline-md text-on-surface">
+            Cross-Device Offline Vault Transfer
+          </h3>
+        </div>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty pl-7">
+          Need your saved cards on another phone or laptop without creating an account? Open the
+          Vault drawer and click Export .json to save a local backup file, move it privately to
+          your other device (via AirDrop, USB, or local share), and click Import .json to restore
+          all active cards. Expired timers are automatically skipped on import.
+        </p>
+      </article>
+
+      <article class="p-gutter-lg flex flex-col gap-gutter-xs">
+        <div class="flex items-baseline gap-gutter-sm">
+          <span class="font-mono text-mono-md text-on-surface-variant tabular-nums">04</span>
           <h3 class="font-headline text-headline-md text-on-surface">Pre-Print Verification</h3>
         </div>
         <p class="font-body text-body-md text-on-surface-variant text-pretty pl-7">

@@ -10,7 +10,7 @@ A 100% client-side, offline-first Progressive Web App (PWA) for generating priva
 
 ![BurnerQR Studio Live Preview](./docs/preview.jpg)
 
-*BurnerQR Studio workbench in dark mode featuring the Blueprint card theme, Leaf QR module style, vCard 3.0 contact layout, and live WCAG contrast verification.*
+*BurnerQR Studio workbench in dark mode featuring the Blueprint card theme (Decorated visuals), Leaf QR module style, Square format, vCard 3.0 contact layout, and live WCAG contrast verification.*
 
 ---
 
@@ -58,6 +58,14 @@ BurnerQR Studio is designed so sensitive Wi-Fi passphrases, private links, and c
 
 ## Tech Stack
 
+![Svelte 5](https://img.shields.io/badge/Svelte_5-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite 6](https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA_Offline-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-F38020?style=for-the-badge&logo=cloudflarepages&logoColor=white)
+
 - **Framework:** Svelte 5 (Runes) + TypeScript (`strict: true`) + Vite 6
 - **Styling:** Tailwind CSS v4
 - **QR Engine:** `uqr` (custom SVG module rendering + WCAG 2.1 contrast calculation)
@@ -65,6 +73,7 @@ BurnerQR Studio is designed so sensitive Wi-Fi passphrases, private links, and c
 - **Offline & PWA:** `vite-plugin-pwa` (Workbox `generateSW`)
 - **Typography:** `@fontsource/inter` and `@fontsource/jetbrains-mono`
 - **Testing:** Vitest + `svelte-check`
+- **Hosting:** Cloudflare Pages
 
 ---
 

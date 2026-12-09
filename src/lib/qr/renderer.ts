@@ -298,14 +298,21 @@ function truncateText(text: string, maxChars: number): string {
   return `${text.slice(0, Math.max(1, maxChars - 3))}...`;
 }
 
+export type CardFieldIcon = 'wifi' | 'lock' | 'link' | 'tag' | 'user' | 'building' | 'phone' | 'mail';
+
+export interface CardFieldItem {
+  icon: CardFieldIcon;
+  text: string;
+}
+
 export interface CardMetadata {
   kicker: string;
   badge: string;
+  primaryIcon: CardFieldIcon;
   primaryLabel: string;
   primaryValue: string;
   secondaryLabel: string;
-  secondaryValue: string;
-  secondarySubValue?: string;
+  secondaryItems: CardFieldItem[];
   helperCopy: string;
 }
 
@@ -323,10 +330,11 @@ export function getCardMetadata(state: EditorState): CardMetadata {
     return {
       kicker: 'WI-FI ACCESS',
       badge: `${state.wifi.security}${state.wifi.hidden ? ' • HIDDEN' : ''}`,
+      primaryIcon: 'wifi',
       primaryLabel: 'NETWORK SSID',
       primaryValue: state.wifi.ssid.trim() || 'UNTITLED_NET',
       secondaryLabel: 'PASSPHRASE',
-      secondaryValue,
+      secondaryItems: [{ icon: 'lock', text: secondaryValue }],
       helperCopy: customNote
         ? customNote
         : 'Point your phone camera at the code to join automatically',
@@ -337,10 +345,13 @@ export function getCardMetadata(state: EditorState): CardMetadata {
     return {
       kicker: 'BURNER LINK',
       badge: 'OFFLINE PAYLOAD',
+      primaryIcon: 'tag',
       primaryLabel: 'IDENTIFIER',
       primaryValue: state.link.title.trim() || 'TEMP_DROP',
       secondaryLabel: 'DESTINATION',
-      secondaryValue: state.link.payload.trim() || 'https://burnerqr.local',
+      secondaryItems: [
+        { icon: 'link', text: state.link.payload.trim() || 'https://burnerqr.local' },
+      ],
       helperCopy: 'Scan with your camera to open link privately',
     };
   }
@@ -348,29 +359,49 @@ export function getCardMetadata(state: EditorState): CardMetadata {
   const org = state.vcard.org.trim();
   const phone = state.vcard.phone.trim();
   const email = state.vcard.email.trim();
-
-  if (org && phone) {
-    return {
-      kicker: 'VCARD CONTACT',
-      badge: 'VCARD 3.0',
-      primaryLabel: 'CONTACT NAME',
-      primaryValue: state.vcard.name.trim() || 'Unnamed Contact',
-      secondaryLabel: 'ORGANIZATION & PHONE',
-      secondaryValue: org,
-      secondarySubValue: phone,
-      helperCopy: 'Scan with your camera to save contact card',
-    };
+  const secondaryItems: CardFieldItem[] = [];
+  if (org) secondaryItems.push({ icon: 'building', text: org });
+  if (phone) secondaryItems.push({ icon: 'phone', text: phone });
+  if (email) secondaryItems.push({ icon: 'mail', text: email });
+  if (secondaryItems.length === 0) {
+    secondaryItems.push({ icon: 'user', text: 'CONTACT' });
   }
 
   return {
     kicker: 'VCARD CONTACT',
     badge: 'VCARD 3.0',
+    primaryIcon: 'user',
     primaryLabel: 'CONTACT NAME',
     primaryValue: state.vcard.name.trim() || 'Unnamed Contact',
-    secondaryLabel: org ? 'ORGANIZATION' : phone ? 'PHONE' : 'DETAILS',
-    secondaryValue: org || phone || email || 'CONTACT',
+    secondaryLabel: 'CONTACT DETAILS',
+    secondaryItems,
     helperCopy: 'Scan with your camera to save contact card',
   };
+}
+
+function renderFieldIconSvg(icon: CardFieldIcon, x: number, y: number, color: string): string {
+  if (icon === 'user') {
+    return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.4" fill="none" stroke-linecap="round"><circle cx="6" cy="4" r="2.1"/><path d="M 2 10.5 A 4 4 0 0 1 10 10.5"/></g>`;
+  }
+  if (icon === 'building') {
+    return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.35" fill="none" stroke-linejoin="round"><rect x="2" y="1.5" width="8" height="9" rx="0.8"/><path d="M 4.5 4 H 5.5 M 6.5 4 H 7.5 M 4.5 6.5 H 5.5 M 6.5 6.5 H 7.5 M 5 10.5 V 8.5 H 7 V 10.5"/></g>`;
+  }
+  if (icon === 'phone') {
+    return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.35" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M 2.5 2 H 4.6 L 5.4 4.3 L 4.1 5.2 A 6.2 6.2 0 0 0 6.8 7.9 L 7.7 6.6 L 10 7.4 V 9.5 A 1 1 0 0 1 9 10.5 A 7.5 7.5 0 0 1 1.5 3 A 1 1 0 0 1 2.5 2 Z"/></g>`;
+  }
+  if (icon === 'mail') {
+    return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.35" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="9" height="7" rx="1"/><path d="M 1.8 3 L 6 6.4 L 10.2 3"/></g>`;
+  }
+  if (icon === 'wifi') {
+    return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.4" fill="none" stroke-linecap="round"><path d="M 1.5 4.2 A 6.5 6.5 0 0 1 10.5 4.2"/><path d="M 3.3 6.5 A 3.8 3.8 0 0 1 8.7 6.5"/><circle cx="6" cy="9" r="0.9" fill="${color}" stroke="none"/></g>`;
+  }
+  if (icon === 'lock') {
+    return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.35" fill="none" stroke-linecap="round"><rect x="2.2" y="5.2" width="7.6" height="5.3" rx="1"/><path d="M 3.8 5.2 V 3.6 A 2.2 2.2 0 0 1 8.2 3.6 V 5.2"/></g>`;
+  }
+  if (icon === 'link') {
+    return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.35" fill="none" stroke-linecap="round"><path d="M 4.5 7.5 L 7.5 4.5"/><path d="M 5.8 3.2 L 7.2 1.8 A 2.2 2.2 0 0 1 10.3 4.9 L 8.9 6.3"/><path d="M 6.2 8.8 L 4.8 10.2 A 2.2 2.2 0 0 1 1.7 7.1 L 3.1 5.7"/></g>`;
+  }
+  return `<g transform="translate(${x}, ${y})" stroke="${color}" stroke-width="1.35" fill="none" stroke-linejoin="round"><path d="M 2 2 H 6.2 L 10.2 6 L 6 10.2 L 2 6.2 Z"/><circle cx="4.5" cy="4.5" r="0.8" fill="${color}" stroke="none"/></g>`;
 }
 
 export function buildCardSvg(
@@ -384,9 +415,11 @@ export function buildCardSvg(
 
   const isWallpaper = state.cardFormat === 'Lock-Screen 9:16';
   const isCutout = state.cardFormat === 'Print Cutout';
+  const extraItemsCount = Math.max(0, meta.secondaryItems.length - 1);
+  const extraHeight = extraItemsCount * 20;
 
-  const width = isWallpaper ? 360 : isCutout ? 440 : 400;
-  const height = isWallpaper ? 640 : isCutout ? 540 : 500;
+  const width = isWallpaper ? 390 : isCutout ? 480 : 440;
+  const height = (isWallpaper ? 694 : isCutout ? 596 : 550) + extraHeight;
   const cardPad = isCutout ? 28 : 0;
   const cardX = cardPad;
   const cardY = cardPad;
@@ -394,10 +427,10 @@ export function buildCardSvg(
   const cardH = height - cardPad * 2;
   const topOffset = isWallpaper ? 156 : 0;
 
-  const innerX = cardX + 24;
-  const innerW = cardW - 48;
+  const innerX = cardX + 26;
+  const innerW = cardW - 52;
   const headerY = cardY + topOffset + 24;
-  const qrBoxSize = isWallpaper ? 216 : 210;
+  const qrBoxSize = isWallpaper ? 228 : 228;
   const qrX = cardX + (cardW - qrBoxSize) / 2;
   const qrY = headerY + (isDecorated ? 40 : 34);
   const qrPad = 14;
@@ -555,9 +588,6 @@ export function buildCardSvg(
     `
     : '';
 
-  const hasSubValue = Boolean(meta.secondarySubValue);
-  const subValueOffset = hasSubValue ? 18 : 0;
-
   const eccText = `ECC-${state.ecc}`;
   const eccBadge = isDecorated
     ? `
@@ -566,9 +596,17 @@ export function buildCardSvg(
     `
     : `<text x="${innerX + innerW}" y="${footerY + 75}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" fill="${theme.muted}">${eccText}</text>`;
 
-  const secondarySubLine = meta.secondarySubValue
-    ? `<text x="${innerX}" y="${footerY + 95}" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="500" fill="${theme.fg}">${escapeXml(truncateText(meta.secondarySubValue, 32))}</text>`
-    : '';
+  const primaryIconSvg = renderFieldIconSvg(meta.primaryIcon, innerX, footerY + 18, theme.muted);
+  const secondaryLinesSvg = meta.secondaryItems
+    .map((item, idx) => {
+      const lineY = footerY + 76 + idx * 20;
+      const iconSvg = renderFieldIconSvg(item.icon, innerX, lineY - 10, theme.muted);
+      const maxChars = idx === 0 ? 30 : 38;
+      return `${iconSvg}<text x="${innerX + 18}" y="${lineY}" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="500" fill="${theme.fg}">${escapeXml(truncateText(item.text, maxChars))}</text>`;
+    })
+    .join('');
+
+  const dividerOffset = extraItemsCount * 20;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   ${surfaceDefs ? `<defs>${surfaceDefs}</defs>` : ''}
@@ -592,15 +630,15 @@ export function buildCardSvg(
 
   <line x1="${innerX}" y1="${footerY - 10}" x2="${innerX + innerW}" y2="${footerY - 10}" stroke="${theme.divider}" stroke-width="1"/>
   <text x="${innerX}" y="${footerY + 6}" font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="${theme.muted}">${escapeXml(meta.primaryLabel)}</text>
-  <text x="${innerX}" y="${footerY + 31}" font-family="Inter, sans-serif" font-size="21" font-weight="700" fill="${theme.fg}">${escapeXml(truncateText(meta.primaryValue, 26))}</text>
+  ${primaryIconSvg}
+  <text x="${innerX + 18}" y="${footerY + 30}" font-family="Inter, sans-serif" font-size="21" font-weight="700" fill="${theme.fg}">${escapeXml(truncateText(meta.primaryValue, 26))}</text>
 
   <text x="${innerX}" y="${footerY + 57}" font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="${theme.muted}">${escapeXml(meta.secondaryLabel)}</text>
-  <text x="${innerX}" y="${footerY + 76}" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="500" fill="${theme.fg}">${escapeXml(truncateText(meta.secondaryValue, 28))}</text>
+  ${secondaryLinesSvg}
   ${eccBadge}
-  ${secondarySubLine}
 
-  <line x1="${innerX}" y1="${footerY + 94 + subValueOffset}" x2="${innerX + innerW}" y2="${footerY + 94 + subValueOffset}" stroke="${theme.divider}" stroke-width="1"/>
-  <text x="${innerX}" y="${footerY + 114 + subValueOffset}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateText(meta.helperCopy, 52))}</text>
+  <line x1="${innerX}" y1="${footerY + 94 + dividerOffset}" x2="${innerX + innerW}" y2="${footerY + 94 + dividerOffset}" stroke="${theme.divider}" stroke-width="1"/>
+  <text x="${innerX}" y="${footerY + 114 + dividerOffset}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateText(meta.helperCopy, 52))}</text>
 </svg>`;
 
   return { svg, width, height };

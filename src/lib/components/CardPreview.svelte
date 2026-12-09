@@ -13,6 +13,7 @@
     downloadSvg,
     getCardMetadata,
     renderCardPngBlob,
+    type CardFieldIcon,
   } from '../qr/renderer';
 
   interface Props {
@@ -220,7 +221,7 @@
       {/if}
 
       <article
-        class="card-surface {cardThemeClass} {cardTextureClass} relative w-full overflow-hidden {isWallpaper ? 'max-w-[300px] sm:max-w-[310px]' : 'max-w-sm'} rounded-md border p-4 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change"
+        class="card-surface {cardThemeClass} {cardTextureClass} relative w-full overflow-hidden {isWallpaper ? 'max-w-[330px] sm:max-w-[350px]' : 'max-w-md'} rounded-md border p-5 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change"
       >
         {#if isDecorated && editor.surfaceTheme === 'obsidian'}
           <span class="pointer-events-none absolute top-0 left-0 right-0 h-[3px] bg-safety-orange" aria-hidden="true"></span>
@@ -306,7 +307,7 @@
             <div class="card-qr-frame p-3 rounded-sm border">
               <svg
                 viewBox={`0 0 ${matrix.size} ${matrix.size}`}
-                class="w-40 h-40 sm:w-48 sm:h-48 block"
+                class="w-44 h-44 sm:w-52 sm:h-52 block"
                 shape-rendering={editor.qrStyle === 'square' ? 'crispEdges' : 'geometricPrecision'}
                 role="img"
                 aria-label={`Generated QR code for ${meta.primaryValue}`}
@@ -335,28 +336,76 @@
         </div>
 
         <div class="border-t border-current/20 pt-3.5 pb-1 flex flex-col gap-3.5">
+          {#snippet fieldIcon(icon: CardFieldIcon)}
+            {#if icon === 'user'}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="8" cy="5.5" r="2.5" />
+                <path d="M3 13.5a5 5 0 0 1 10 0" />
+              </svg>
+            {:else if icon === 'building'}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="2" width="10" height="12" rx="1" />
+                <path d="M6 5h1M9 5h1M6 8h1M9 8h1M6.8 14v-2.5h2.4V14" />
+              </svg>
+            {:else if icon === 'phone'}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.2 2.5h2.6l1 2.8-1.6 1.1a7.5 7.5 0 0 0 3.4 3.4l1.1-1.6 2.8 1v2.6a1.2 1.2 0 0 1-1.2 1.2A9.2 9.2 0 0 1 2 3.7a1.2 1.2 0 0 1 1.2-1.2Z" />
+              </svg>
+            {:else if icon === 'mail'}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3.2" width="12" height="9.6" rx="1.2" />
+                <path d="M2.5 4 8 8.5 13.5 4" />
+              </svg>
+            {:else if icon === 'wifi'}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M2.2 6.2a8 8 0 0 1 11.6 0" />
+                <path d="M4.6 8.8a4.7 4.7 0 0 1 6.8 0" />
+                <circle cx="8" cy="11.8" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            {:else if icon === 'lock'}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true">
+                <rect x="3" y="7" width="10" height="7" rx="1.2" />
+                <path d="M5 7V5a3 3 0 0 1 6 0v2" />
+              </svg>
+            {:else if icon === 'link'}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true">
+                <path d="M6.2 9.8 9.8 6.2" />
+                <path d="M7.6 4.4 9 3a2.6 2.6 0 0 1 3.7 3.7l-1.4 1.4" />
+                <path d="M8.4 11.6 7 13a2.6 2.6 0 0 1-3.7-3.7l1.4-1.4" />
+              </svg>
+            {:else}
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0 card-muted-text" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8Z" />
+                <circle cx="5.8" cy="5.8" r="0.9" fill="currentColor" stroke="none" />
+              </svg>
+            {/if}
+          {/snippet}
+
           <div class="flex flex-col gap-1">
             <span class="card-muted-text font-label text-[10.5px] font-semibold tracking-wider uppercase">
               {meta.primaryLabel}
             </span>
-            <span class="font-headline text-[22px] leading-tight font-bold tracking-tight break-all">
-              {meta.primaryValue}
-            </span>
+            <div class="flex items-center gap-2">
+              {@render fieldIcon(meta.primaryIcon)}
+              <span class="font-headline text-[22px] leading-tight font-bold tracking-tight break-all">
+                {meta.primaryValue}
+              </span>
+            </div>
           </div>
 
           <div class="flex items-start justify-between gap-gutter-sm">
-            <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex flex-col gap-1.5 min-w-0">
               <span class="card-muted-text font-label text-[10.5px] font-semibold tracking-wider uppercase">
                 {meta.secondaryLabel}
               </span>
-              <span class="font-mono text-[14px] leading-snug font-medium tabular-nums break-words">
-                {meta.secondaryValue}
-              </span>
-              {#if meta.secondarySubValue}
-                <span class="font-mono text-[14px] leading-snug font-medium tabular-nums break-words">
-                  {meta.secondarySubValue}
-                </span>
-              {/if}
+              {#each meta.secondaryItems as item}
+                <div class="flex items-center gap-2 min-w-0">
+                  {@render fieldIcon(item.icon)}
+                  <span class="font-mono text-[14px] leading-snug font-medium tabular-nums break-all">
+                    {item.text}
+                  </span>
+                </div>
+              {/each}
             </div>
             <span
               class="font-mono text-mono-sm shrink-0 mt-4 {isDecorated

@@ -61,6 +61,8 @@ export interface QrMatrixResult {
   size: number;
   data: boolean[][];
   byteLength: number;
+  overflow?: boolean;
+  effectiveEcc?: EccLevel;
 }
 
 export interface ContrastResult {
@@ -76,12 +78,16 @@ export const ECC_RECOVERY_MAP: Record<EccLevel, string> = {
   H: '30% RECOVERY',
 };
 
+function stripControlChars(value: string): string {
+  return value.replace(/[\u0000-\u001F\u007F]/g, '');
+}
+
 /**
  * Escapes special characters in Wi-Fi QR fields per ZXing specification:
  * backslash, semicolon, comma, colon, and double quote.
  */
 export function escapeWifiField(value: string): string {
-  return value.replace(/([\\;,:"])/g, '\\$1');
+  return stripControlChars(value).replace(/([\\;,:"])/g, '\\$1');
 }
 
 export function buildWifiPayload(data: WifiData): string {
@@ -100,10 +106,15 @@ export function buildLinkPayload(data: LinkData): string {
 
 export function escapeVcardField(value: string): string {
   return value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/\\/g, '\\\\')
     .replace(/\r?\n/g, '\\n')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,');
+}
+
+function sanitizeVcardSingleLine(value: string): string {
+  return stripControlChars(value).trim();
 }
 
 export function buildVcardPayload(data: VcardData): string {
@@ -113,11 +124,13 @@ export function buildVcardPayload(data: VcardData): string {
   if (data.org.trim()) {
     lines.push(`ORG:${escapeVcardField(data.org.trim())}`);
   }
-  if (data.phone.trim()) {
-    lines.push(`TEL;TYPE=CELL:${data.phone.trim()}`);
+  const phone = sanitizeVcardSingleLine(data.phone);
+  if (phone) {
+    lines.push(`TEL;TYPE=CELL:${phone}`);
   }
-  if (data.email.trim()) {
-    lines.push(`EMAIL:${data.email.trim()}`);
+  const email = sanitizeVcardSingleLine(data.email);
+  if (email) {
+    lines.push(`EMAIL:${email}`);
   }
 
   lines.push('END:VCARD');
@@ -136,15 +149,48 @@ export function buildPayload(state: EditorState): string {
 
 export function generateQrMatrix(payload: string, ecc: EccLevel): QrMatrixResult {
   const safePayload = payload.length > 0 ? payload : ' ';
-  const result = encode(safePayload, { ecc, border: 0 });
   const byteLength = new TextEncoder().encode(payload).length;
 
-  return {
-    version: result.version,
-    size: result.size,
-    data: result.data,
-    byteLength,
-  };
+  try {
+    const result = encode(safePayload, { ecc, border: 0 });
+    return {
+      version: result.version,
+      size: result.size,
+      data: result.data,
+      byteLength,
+      overflow: false,
+      effectiveEcc: ecc,
+    };
+  } catch {
+    // Fallback 1: step down to ECC-L if payload fits at lower recovery level
+    if (ecc !== 'L') {
+      try {
+        const fallbackL = encode(safePayload, { ecc: 'L', border: 0 });
+        return {
+          version: fallbackL.version,
+          size: fallbackL.size,
+          data: fallbackL.data,
+          byteLength,
+          overflow: false,
+          effectiveEcc: 'L',
+        };
+      } catch {
+        // Proceed to safe truncation
+      }
+    }
+
+    // Fallback 2: truncate cleanly to stay within QR Version 40 capacity
+    const truncated = safePayload.slice(0, 1200);
+    const result = encode(truncated, { ecc: 'L', border: 0 });
+    return {
+      version: result.version,
+      size: result.size,
+      data: result.data,
+      byteLength,
+      overflow: true,
+      effectiveEcc: 'L',
+    };
+  }
 }
 
 function parseHexColor(hex: string): [number, number, number] {

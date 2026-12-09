@@ -46,6 +46,35 @@ interface BurnerVaultSchema extends DBSchema {
 const DB_NAME = 'burnerqr-studio-vault';
 const STORE_NAME = 'cards';
 const DB_VERSION = 1;
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+const MAX_IMPORT_ENTRIES = 200;
+
+const VALID_THEMES = new Set<CardTheme>([
+  'bench-paper',
+  'obsidian',
+  'hospitality',
+  'blueprint',
+  'forest',
+  'cobalt',
+  'terracotta',
+  'mint-lab',
+  'ochre',
+  'slate',
+]);
+const VALID_QR_STYLES = new Set<QrStyle>(['square', 'rounded', 'pixel', 'diamond', 'bars', 'leaf']);
+const VALID_FORMATS = new Set<CardFormat>(['Standard Card', 'Lock-Screen 9:16', 'Print Cutout']);
+const VALID_DECORS = new Set<CardDecor>(['decorated', 'minimal']);
+const VALID_ECC = new Set<EccLevel>(['L', 'M', 'Q', 'H']);
+const VALID_TIMERS = new Set<AutoWipeTimer>(['Never', '1 Hour', '24 Hours', 'Single Scan', 'Custom']);
+const VALID_UNITS = new Set<CustomTimerUnit>(['minutes', 'hours', 'days']);
+const VALID_SECURITY = new Set<WifiData['security']>(['WPA2/WPA3', 'WEP', 'None']);
+
+function generateEntryId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `v-${crypto.randomUUID()}`;
+  }
+  return `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function clonePlain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -231,7 +260,7 @@ class VaultStore {
     const { label, subtitle } = getEntryMeta(state);
 
     const entry: VaultEntry = {
-      id: `v-${createdAt}-${Math.random().toString(36).slice(2, 7)}`,
+      id: generateEntryId(),
       label,
       subtitle,
       mode: state.mode,
@@ -322,6 +351,10 @@ class VaultStore {
   }
 
   async importVaultJson(rawText: string): Promise<{ imported: number; skippedExpired: number }> {
+    if (new TextEncoder().encode(rawText).length > MAX_IMPORT_BYTES) {
+      throw new Error('Vault backup file exceeds the 2 MB safety limit.');
+    }
+
     let parsed: unknown;
     try {
       parsed = JSON.parse(rawText);
@@ -350,58 +383,99 @@ class VaultStore {
 
     const toPersist: VaultEntry[] = [];
 
-    for (const candidate of rawEntries) {
+    for (const candidate of rawEntries.slice(0, MAX_IMPORT_ENTRIES)) {
       if (typeof candidate !== 'object' || candidate === null) continue;
       const item = candidate as Partial<VaultEntry>;
       if (
         typeof item.id !== 'string' ||
+        item.id.trim().length === 0 ||
         typeof item.label !== 'string' ||
         (item.mode !== 'wifi' && item.mode !== 'link' && item.mode !== 'vcard') ||
-        !item.wifi ||
-        !item.link ||
-        !item.vcard
+        typeof item.wifi !== 'object' ||
+        item.wifi === null ||
+        typeof item.link !== 'object' ||
+        item.link === null ||
+        typeof item.vcard !== 'object' ||
+        item.vcard === null
       ) {
         continue;
       }
 
-      const expiresAt = typeof item.expiresAt === 'number' ? item.expiresAt : null;
+      const expiresAt =
+        typeof item.expiresAt === 'number' && Number.isFinite(item.expiresAt)
+          ? item.expiresAt
+          : null;
       if (expiresAt !== null && expiresAt <= current) {
         skippedExpired++;
         continue;
       }
 
+      const safeTheme: CardTheme =
+        item.surfaceTheme && VALID_THEMES.has(item.surfaceTheme)
+          ? item.surfaceTheme
+          : 'bench-paper';
+      const safeQrStyle: QrStyle =
+        item.qrStyle && VALID_QR_STYLES.has(item.qrStyle) ? item.qrStyle : 'square';
+      const safeFormat: CardFormat =
+        item.cardFormat && VALID_FORMATS.has(item.cardFormat)
+          ? item.cardFormat
+          : 'Standard Card';
+      const safeDecor: CardDecor =
+        item.cardDecor && VALID_DECORS.has(item.cardDecor) ? item.cardDecor : 'decorated';
+      const safeEcc: EccLevel = item.ecc && VALID_ECC.has(item.ecc) ? item.ecc : 'H';
+      const safeTimer: AutoWipeTimer =
+        item.timer && VALID_TIMERS.has(item.timer) ? item.timer : '24 Hours';
+      const safeUnit: CustomTimerUnit =
+        item.customTimerUnit && VALID_UNITS.has(item.customTimerUnit)
+          ? item.customTimerUnit
+          : 'minutes';
+      const safeSecurity: WifiData['security'] =
+        item.wifi.security && VALID_SECURITY.has(item.wifi.security)
+          ? item.wifi.security
+          : 'WPA2/WPA3';
+      const safeCustomVal = Math.max(
+        1,
+        Math.min(999, Math.floor(Number(item.customTimerValue) || 30))
+      );
+
       const normalized: VaultEntry = {
-        id: item.id,
-        label: item.label,
-        subtitle: typeof item.subtitle === 'string' ? item.subtitle : item.mode.toUpperCase(),
+        id: item.id.slice(0, 80),
+        label: item.label.slice(0, 120),
+        subtitle:
+          typeof item.subtitle === 'string'
+            ? item.subtitle.slice(0, 140)
+            : item.mode.toUpperCase(),
         mode: item.mode,
         wifi: {
-          ssid: String(item.wifi.ssid ?? ''),
-          password: String(item.wifi.password ?? ''),
-          security: item.wifi.security ?? 'WPA2/WPA3',
+          ssid: String(item.wifi.ssid ?? '').slice(0, 128),
+          password: String(item.wifi.password ?? '').slice(0, 256),
+          security: safeSecurity,
           hidden: Boolean(item.wifi.hidden),
-          guestNote: String(item.wifi.guestNote ?? ''),
+          guestNote: String(item.wifi.guestNote ?? '').slice(0, 64),
         },
         link: {
-          title: String(item.link.title ?? ''),
-          payload: String(item.link.payload ?? ''),
+          title: String(item.link.title ?? '').slice(0, 120),
+          payload: String(item.link.payload ?? '').slice(0, 2048),
         },
         vcard: {
-          name: String(item.vcard.name ?? ''),
-          org: String(item.vcard.org ?? ''),
-          phone: String(item.vcard.phone ?? ''),
-          email: String(item.vcard.email ?? ''),
+          name: String(item.vcard.name ?? '').slice(0, 120),
+          org: String(item.vcard.org ?? '').slice(0, 120),
+          phone: String(item.vcard.phone ?? '').slice(0, 64),
+          email: String(item.vcard.email ?? '').slice(0, 160),
         },
-        surfaceTheme: item.surfaceTheme ?? 'bench-paper',
-        qrStyle: item.qrStyle ?? 'square',
-        cardFormat: item.cardFormat ?? 'Standard Card',
-        cardDecor: item.cardDecor ?? 'decorated',
-        ecc: item.ecc ?? 'H',
+        surfaceTheme: safeTheme,
+        qrStyle: safeQrStyle,
+        cardFormat: safeFormat,
+        cardDecor: safeDecor,
+        ecc: safeEcc,
         showPasswordOnCard: Boolean(item.showPasswordOnCard),
-        timer: item.timer ?? '24 Hours',
-        customTimerValue: typeof item.customTimerValue === 'number' ? item.customTimerValue : 30,
-        customTimerUnit: item.customTimerUnit ?? 'minutes',
-        createdAt: typeof item.createdAt === 'number' ? item.createdAt : current,
+        timer: safeTimer,
+        customTimerValue: safeCustomVal,
+        customTimerUnit: safeUnit,
+        createdAt:
+          typeof item.createdAt === 'number' && Number.isFinite(item.createdAt)
+            ? item.createdAt
+            : current,
         expiresAt,
         singleScan: Boolean(item.singleScan),
       };

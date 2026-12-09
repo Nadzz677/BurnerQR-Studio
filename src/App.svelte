@@ -67,8 +67,12 @@
         themeMeta.setAttribute('content', next === 'dark' ? '#151513' : '#EAE8E3');
       }
     }
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(THEME_KEY, next);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(THEME_KEY, next);
+      }
+    } catch {
+      // Ignore storage errors in restricted browsing contexts
     }
   }
 
@@ -155,11 +159,15 @@
   }
 
   onMount(() => {
-    if (typeof localStorage !== 'undefined') {
-      const savedTheme = localStorage.getItem(THEME_KEY);
-      if (savedTheme === 'dark' || savedTheme === 'light') {
-        applyTheme(savedTheme);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          applyTheme(savedTheme);
+        }
       }
+    } catch {
+      // Ignore storage errors in restricted browsing contexts
     }
     void vaultStore.init();
 

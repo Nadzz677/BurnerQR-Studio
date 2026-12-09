@@ -149,13 +149,19 @@ function renderLeafPath(x: number, y: number, s: number, rad: number): string {
   return `M ${x1} ${y0} H ${x2} V ${y3} A ${rad} ${rad} 0 0 1 ${x3} ${y2} H ${x0} V ${y1} A ${rad} ${rad} 0 0 1 ${x1} ${y0} Z`;
 }
 
-export function renderQrModulesSvg(
-  matrix: boolean[][],
-  style: QrStyle,
-  fg: string
-): string {
+export type QrSvgShape =
+  | { type: 'rect'; x: string; y: string; width: string; height: string; rx?: string }
+  | { type: 'circle'; cx: string; cy: string; r: string }
+  | { type: 'polygon'; points: string }
+  | { type: 'path'; d: string };
+
+function sanitizeHexColor(hex: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#1C1B18';
+}
+
+export function buildQrShapes(matrix: boolean[][], style: QrStyle): QrSvgShape[] {
   const size = matrix.length;
-  const parts: string[] = [];
+  const shapes: QrSvgShape[] = [];
 
   if (style === 'bars') {
     for (let c = 0; c < size; c++) {
@@ -166,7 +172,7 @@ export function renderQrModulesSvg(
           continue;
         }
         if (isFinderModule(r, c, size)) {
-          parts.push(`<rect x="${c}" y="${r}" width="1" height="1" fill="${fg}"/>`);
+          shapes.push({ type: 'rect', x: String(c), y: String(r), width: '1', height: '1' });
           r++;
           continue;
         }
@@ -175,12 +181,17 @@ export function renderQrModulesSvg(
           r++;
         }
         const len = r - start;
-        parts.push(
-          `<rect x="${(c + 0.12).toFixed(2)}" y="${(start + 0.04).toFixed(2)}" width="0.76" height="${(len - 0.08).toFixed(2)}" rx="0.38" fill="${fg}"/>`
-        );
+        shapes.push({
+          type: 'rect',
+          x: (c + 0.12).toFixed(2),
+          y: (start + 0.04).toFixed(2),
+          width: '0.76',
+          height: (len - 0.08).toFixed(2),
+          rx: '0.38',
+        });
       }
     }
-    return parts.join('');
+    return shapes;
   }
 
   for (let r = 0; r < size; r++) {
@@ -188,18 +199,31 @@ export function renderQrModulesSvg(
     for (let c = 0; c < row.length; c++) {
       if (!row[c]) continue;
       if (style === 'pixel') {
-        parts.push(
-          `<circle cx="${(c + 0.5).toFixed(2)}" cy="${(r + 0.5).toFixed(2)}" r="0.42" fill="${fg}"/>`
-        );
+        shapes.push({
+          type: 'circle',
+          cx: (c + 0.5).toFixed(2),
+          cy: (r + 0.5).toFixed(2),
+          r: '0.42',
+        });
       } else if (style === 'rounded') {
-        parts.push(
-          `<rect x="${(c + 0.04).toFixed(2)}" y="${(r + 0.04).toFixed(2)}" width="0.92" height="0.92" rx="0.28" fill="${fg}"/>`
-        );
+        shapes.push({
+          type: 'rect',
+          x: (c + 0.04).toFixed(2),
+          y: (r + 0.04).toFixed(2),
+          width: '0.92',
+          height: '0.92',
+          rx: '0.28',
+        });
       } else if (style === 'diamond') {
         if (isFinderModule(r, c, size)) {
-          parts.push(
-            `<rect x="${(c + 0.04).toFixed(2)}" y="${(r + 0.04).toFixed(2)}" width="0.92" height="0.92" rx="0.18" fill="${fg}"/>`
-          );
+          shapes.push({
+            type: 'rect',
+            x: (c + 0.04).toFixed(2),
+            y: (r + 0.04).toFixed(2),
+            width: '0.92',
+            height: '0.92',
+            rx: '0.18',
+          });
         } else {
           const cx = (c + 0.5).toFixed(2);
           const cy = (r + 0.5).toFixed(2);
@@ -207,36 +231,57 @@ export function renderQrModulesSvg(
           const bottom = (r + 0.96).toFixed(2);
           const left = (c + 0.04).toFixed(2);
           const right = (c + 0.96).toFixed(2);
-          parts.push(
-            `<polygon points="${cx},${top} ${right},${cy} ${cx},${bottom} ${left},${cy}" fill="${fg}"/>`
-          );
+          shapes.push({
+            type: 'polygon',
+            points: `${cx},${top} ${right},${cy} ${cx},${bottom} ${left},${cy}`,
+          });
         }
       } else if (style === 'leaf') {
         if (isFinderModule(r, c, size)) {
-          parts.push(
-            `<rect x="${(c + 0.04).toFixed(2)}" y="${(r + 0.04).toFixed(2)}" width="0.92" height="0.92" rx="0.2" fill="${fg}"/>`
-          );
+          shapes.push({
+            type: 'rect',
+            x: (c + 0.04).toFixed(2),
+            y: (r + 0.04).toFixed(2),
+            width: '0.92',
+            height: '0.92',
+            rx: '0.2',
+          });
         } else {
-          parts.push(`<path d="${renderLeafPath(c + 0.03, r + 0.03, 0.94, 0.42)}" fill="${fg}"/>`);
+          shapes.push({
+            type: 'path',
+            d: renderLeafPath(c + 0.03, r + 0.03, 0.94, 0.42),
+          });
         }
       } else {
-        parts.push(`<rect x="${c}" y="${r}" width="1" height="1" fill="${fg}"/>`);
+        shapes.push({ type: 'rect', x: String(c), y: String(r), width: '1', height: '1' });
       }
     }
   }
-  return parts.join('');
+  return shapes;
 }
 
-export function buildStandaloneQrSvg(
+export function renderQrModulesSvg(
   matrix: boolean[][],
   style: QrStyle,
-  themeId: CardTheme
+  fg: string
 ): string {
-  const size = matrix.length;
-  const theme = CARD_THEMES[themeId];
-  const modules = renderQrModulesSvg(matrix, style, theme.fg);
-  const shapeAttr = style === 'square' ? ' shape-rendering="crispEdges"' : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"${shapeAttr}><rect width="${size}" height="${size}" fill="${theme.bg}"/>${modules}</svg>`;
+  const safeFg = sanitizeHexColor(fg);
+  const shapes = buildQrShapes(matrix, style);
+  return shapes
+    .map((shape) => {
+      if (shape.type === 'circle') {
+        return `<circle cx="${shape.cx}" cy="${shape.cy}" r="${shape.r}" fill="${safeFg}"/>`;
+      }
+      if (shape.type === 'polygon') {
+        return `<polygon points="${shape.points}" fill="${safeFg}"/>`;
+      }
+      if (shape.type === 'path') {
+        return `<path d="${shape.d}" fill="${safeFg}"/>`;
+      }
+      const rxAttr = shape.rx ? ` rx="${shape.rx}"` : '';
+      return `<rect x="${shape.x}" y="${shape.y}" width="${shape.width}" height="${shape.height}"${rxAttr} fill="${safeFg}"/>`;
+    })
+    .join('');
 }
 
 function escapeXml(value: string): string {

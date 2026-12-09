@@ -8,11 +8,11 @@
   import {
     CARD_THEMES,
     buildCardSvg,
+    buildQrShapes,
     downloadCardPng,
     downloadSvg,
     getCardMetadata,
     renderCardPngBlob,
-    renderQrModulesSvg,
   } from '../qr/renderer';
 
   interface Props {
@@ -36,12 +36,10 @@
   const rawPayload = $derived(buildPayload(editor));
   const isDenseQr = $derived(matrix.version >= 10 && editor.ecc === 'H');
 
-  const theme = $derived(CARD_THEMES[editor.surfaceTheme]);
+  const theme = $derived(CARD_THEMES[editor.surfaceTheme] ?? CARD_THEMES['bench-paper']);
   const meta = $derived(getCardMetadata(editor));
   const contrast = $derived(calculateContrastRatio(theme.fg, theme.bg));
-  const modulesSvg = $derived(
-    renderQrModulesSvg(matrix.data, editor.qrStyle, theme.fg)
-  );
+  const qrShapes = $derived(buildQrShapes(matrix.data, editor.qrStyle));
 
   const isWallpaper = $derived(editor.cardFormat === 'Lock-Screen 9:16');
   const isCutout = $derived(editor.cardFormat === 'Print Cutout');
@@ -347,7 +345,24 @@
                 role="img"
                 aria-label={`Generated QR code for ${meta.primaryValue}`}
               >
-                {@html modulesSvg}
+                {#each qrShapes as shape}
+                  {#if shape.type === 'circle'}
+                    <circle cx={shape.cx} cy={shape.cy} r={shape.r} fill={theme.fg} />
+                  {:else if shape.type === 'polygon'}
+                    <polygon points={shape.points} fill={theme.fg} />
+                  {:else if shape.type === 'path'}
+                    <path d={shape.d} fill={theme.fg} />
+                  {:else}
+                    <rect
+                      x={shape.x}
+                      y={shape.y}
+                      width={shape.width}
+                      height={shape.height}
+                      rx={shape.rx}
+                      fill={theme.fg}
+                    />
+                  {/if}
+                {/each}
               </svg>
             </div>
           </div>
@@ -416,7 +431,11 @@
           />
         </svg>
         <span class="font-mono text-mono-sm text-on-surface">
-          {#if !contrast.scannable}
+          {#if matrix.overflow}
+            Payload Truncated • Exceeds QR Max Capacity
+          {:else if matrix.effectiveEcc && matrix.effectiveEcc !== editor.ecc}
+            Auto-Stepped to ECC-{matrix.effectiveEcc} • High Density
+          {:else if !contrast.scannable}
             Low Contrast Warning
           {:else if isDenseQr}
             Dense QR (V{matrix.version}) • Try ECC-M

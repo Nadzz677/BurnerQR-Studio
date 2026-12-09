@@ -3,14 +3,22 @@
 
   let collapsed = $state(false);
 
-  if (typeof localStorage !== 'undefined') {
-    collapsed = localStorage.getItem(STORAGE_KEY) === 'true';
+  try {
+    if (typeof localStorage !== 'undefined') {
+      collapsed = localStorage.getItem(STORAGE_KEY) === 'true';
+    }
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
   }
 
   function toggleGuide() {
     collapsed = !collapsed;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, collapsed ? 'true' : 'false');
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, collapsed ? 'true' : 'false');
+      }
+    } catch {
+      // Ignore storage errors in restricted browsing contexts
     }
   }
 </script>

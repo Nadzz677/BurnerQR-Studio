@@ -239,4 +239,66 @@ describe('QR Payload Encoder', () => {
     expect(vaultStore.entries[0].id).toBe(saved.id);
     expect(vaultStore.entries[0].wifi.guestNote).toBe('Desk 4B');
   });
+
+  it('prevents vCard CR/LF injection in phone and email fields', () => {
+    const vcard = buildVcardPayload({
+      name: 'Ada Lovelace',
+      org: 'Analytical Engine',
+      phone: '+44 123\nURL:https://evil.example',
+      email: 'ada@example.com\r\nNOTE:injected',
+    });
+    expect(vcard).not.toContain('\nURL:');
+    expect(vcard).not.toContain('\nNOTE:');
+    expect(vcard).toContain('TEL;TYPE=CELL:+44 123URL:https://evil.example');
+  });
+
+  it('handles oversized payloads gracefully without throwing', () => {
+    // 4000 uppercase alphanumeric chars fit in V40-L (max 4296) via ECC step-down
+    const stepped = generateQrMatrix('A'.repeat(4000), 'H');
+    expect(stepped.overflow).toBe(false);
+    expect(stepped.effectiveEcc).toBe('L');
+
+    // 4000 lowercase byte-mode chars exceed V40-L (max 2953) and truncate safely
+    const hugeBytes = generateQrMatrix('a'.repeat(4000), 'H');
+    expect(hugeBytes.overflow).toBe(true);
+    expect(hugeBytes.effectiveEcc).toBe('L');
+    expect(hugeBytes.size).toBeGreaterThanOrEqual(21);
+  });
+
+  it('sanitizes tampered enum values on Vault JSON import', async () => {
+    await vaultStore.purgeAll();
+    const tampered = JSON.stringify({
+      version: 1,
+      entries: [
+        {
+          id: 'v-tampered',
+          label: 'Tampered Card',
+          mode: 'wifi',
+          wifi: { ssid: 'TEST', password: 'pw', security: 'HACKED', hidden: false },
+          link: { title: '', payload: '' },
+          vcard: { name: '', org: '', phone: '', email: '' },
+          surfaceTheme: '__proto__',
+          qrStyle: 'evil-script',
+          cardFormat: 'Unknown',
+          cardDecor: 'evil',
+          ecc: 'Z',
+          timer: 'Forever',
+          customTimerValue: 99999,
+          customTimerUnit: 'centuries',
+          expiresAt: null,
+          singleScan: false,
+        },
+      ],
+    });
+
+    const res = await vaultStore.importVaultJson(tampered);
+    expect(res.imported).toBe(1);
+    const entry = vaultStore.entries[0];
+    expect(entry.surfaceTheme).toBe('bench-paper');
+    expect(entry.qrStyle).toBe('square');
+    expect(entry.ecc).toBe('H');
+    expect(entry.wifi.security).toBe('WPA2/WPA3');
+    expect(entry.customTimerValue).toBe(999);
+    expect(entry.customTimerUnit).toBe('minutes');
+  });
 });

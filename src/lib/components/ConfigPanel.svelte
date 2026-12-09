@@ -192,28 +192,6 @@
               Clear
             </button>
           </div>
-
-          <div
-            class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded bg-surface-container-low border border-outline mt-1"
-          >
-            <span class="font-body text-body-md text-on-surface">Show Password on Card</span>
-            <button
-              type="button"
-              role="switch"
-              aria-label="Show Password on Card"
-              aria-checked={editor.showPasswordOnCard}
-              onclick={() => (editor.showPasswordOnCard = !editor.showPasswordOnCard)}
-              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange {editor.showPasswordOnCard
-                ? 'border-safety-orange bg-safety-orange'
-                : 'border-outline bg-surface-container'}"
-            >
-              <span
-                class="pointer-events-none inline-block h-4 w-4 translate-y-[3px] rounded-full transition-transform duration-state-change {editor.showPasswordOnCard
-                  ? 'translate-x-6 bg-on-safety-orange'
-                  : 'translate-x-1 bg-on-surface-variant'}"
-              ></span>
-            </button>
-          </div>
         </div>
 
         <label class="flex flex-col gap-gutter-xs">
@@ -353,28 +331,6 @@
               </button>
             </div>
           </div>
-
-          <div
-            class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded bg-surface-container-low border border-outline mt-1"
-          >
-            <span class="font-body text-body-md text-on-surface">Show Password on Card</span>
-            <button
-              type="button"
-              role="switch"
-              aria-label="Show Password on Card"
-              aria-checked={editor.showPasswordOnCard}
-              onclick={() => (editor.showPasswordOnCard = !editor.showPasswordOnCard)}
-              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange {editor.showPasswordOnCard
-                ? 'border-safety-orange bg-safety-orange'
-                : 'border-outline bg-surface-container'}"
-            >
-              <span
-                class="pointer-events-none inline-block h-4 w-4 translate-y-[3px] rounded-full transition-transform duration-state-change {editor.showPasswordOnCard
-                  ? 'translate-x-6 bg-on-safety-orange'
-                  : 'translate-x-1 bg-on-surface-variant'}"
-              ></span>
-            </button>
-          </div>
         </div>
 
         <label class="flex flex-col gap-gutter-xs">
@@ -415,28 +371,6 @@
               class="px-2 py-0.5 rounded-sm bg-surface-container-low border border-outline font-mono text-mono-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
             >
               Clear
-            </button>
-          </div>
-
-          <div
-            class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded bg-surface-container-low border border-outline mt-1"
-          >
-            <span class="font-body text-body-md text-on-surface">Show Password on Card</span>
-            <button
-              type="button"
-              role="switch"
-              aria-label="Show Password on Card"
-              aria-checked={editor.showPasswordOnCard}
-              onclick={() => (editor.showPasswordOnCard = !editor.showPasswordOnCard)}
-              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange {editor.showPasswordOnCard
-                ? 'border-safety-orange bg-safety-orange'
-                : 'border-outline bg-surface-container'}"
-            >
-              <span
-                class="pointer-events-none inline-block h-4 w-4 translate-y-[3px] rounded-full transition-transform duration-state-change {editor.showPasswordOnCard
-                  ? 'translate-x-6 bg-on-safety-orange'
-                  : 'translate-x-1 bg-on-surface-variant'}"
-              ></span>
             </button>
           </div>
         </div>
@@ -481,28 +415,6 @@
               class="px-2 py-0.5 rounded-sm bg-surface-container-low border border-outline font-mono text-mono-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
             >
               Clear
-            </button>
-          </div>
-
-          <div
-            class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded bg-surface-container-low border border-outline mt-1"
-          >
-            <span class="font-body text-body-md text-on-surface">Show Password on Card</span>
-            <button
-              type="button"
-              role="switch"
-              aria-label="Show Password on Card"
-              aria-checked={editor.showPasswordOnCard}
-              onclick={() => (editor.showPasswordOnCard = !editor.showPasswordOnCard)}
-              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange {editor.showPasswordOnCard
-                ? 'border-safety-orange bg-safety-orange'
-                : 'border-outline bg-surface-container'}"
-            >
-              <span
-                class="pointer-events-none inline-block h-4 w-4 translate-y-[3px] rounded-full transition-transform duration-state-change {editor.showPasswordOnCard
-                  ? 'translate-x-6 bg-on-safety-orange'
-                  : 'translate-x-1 bg-on-surface-variant'}"
-              ></span>
             </button>
           </div>
         </div>
@@ -757,28 +669,6 @@
                 {unitOpt.label}
               </button>
             {/each}
-          </div>
-
-          <div
-            class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded bg-surface-container-low border border-outline mt-1"
-          >
-            <span class="font-body text-body-md text-on-surface">Show Password on Card</span>
-            <button
-              type="button"
-              role="switch"
-              aria-label="Show Password on Card"
-              aria-checked={editor.showPasswordOnCard}
-              onclick={() => (editor.showPasswordOnCard = !editor.showPasswordOnCard)}
-              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange {editor.showPasswordOnCard
-                ? 'border-safety-orange bg-safety-orange'
-                : 'border-outline bg-surface-container'}"
-            >
-              <span
-                class="pointer-events-none inline-block h-4 w-4 translate-y-[3px] rounded-full transition-transform duration-state-change {editor.showPasswordOnCard
-                  ? 'translate-x-6 bg-on-safety-orange'
-                  : 'translate-x-1 bg-on-surface-variant'}"
-              ></span>
-            </button>
           </div>
         </div>
       {/if}

@@ -305,6 +305,7 @@ export interface CardMetadata {
   primaryValue: string;
   secondaryLabel: string;
   secondaryValue: string;
+  secondarySubValue?: string;
   helperCopy: string;
 }
 
@@ -346,15 +347,28 @@ export function getCardMetadata(state: EditorState): CardMetadata {
 
   const org = state.vcard.org.trim();
   const phone = state.vcard.phone.trim();
-  const secondary = [org, phone].filter(Boolean).join(' • ') || state.vcard.email.trim() || 'CONTACT';
+  const email = state.vcard.email.trim();
+
+  if (org && phone) {
+    return {
+      kicker: 'VCARD CONTACT',
+      badge: 'VCARD 3.0',
+      primaryLabel: 'CONTACT NAME',
+      primaryValue: state.vcard.name.trim() || 'Unnamed Contact',
+      secondaryLabel: 'ORGANIZATION & PHONE',
+      secondaryValue: org,
+      secondarySubValue: phone,
+      helperCopy: 'Scan with your camera to save contact card',
+    };
+  }
 
   return {
     kicker: 'VCARD CONTACT',
     badge: 'VCARD 3.0',
     primaryLabel: 'CONTACT NAME',
     primaryValue: state.vcard.name.trim() || 'Unnamed Contact',
-    secondaryLabel: org ? 'ORGANIZATION' : 'DETAILS',
-    secondaryValue: secondary,
+    secondaryLabel: org ? 'ORGANIZATION' : phone ? 'PHONE' : 'DETAILS',
+    secondaryValue: org || phone || email || 'CONTACT',
     helperCopy: 'Scan with your camera to save contact card',
   };
 }
@@ -541,6 +555,9 @@ export function buildCardSvg(
     `
     : '';
 
+  const hasSubValue = Boolean(meta.secondarySubValue);
+  const subValueOffset = hasSubValue ? 18 : 0;
+
   const eccText = `ECC-${state.ecc}`;
   const eccBadge = isDecorated
     ? `
@@ -548,6 +565,10 @@ export function buildCardSvg(
       <text x="${innerX + innerW - 25}" y="${footerY + 74}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="${theme.fg}" opacity="0.85">${eccText}</text>
     `
     : `<text x="${innerX + innerW}" y="${footerY + 75}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" fill="${theme.muted}">${eccText}</text>`;
+
+  const secondarySubLine = meta.secondarySubValue
+    ? `<text x="${innerX}" y="${footerY + 95}" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="500" fill="${theme.fg}">${escapeXml(truncateText(meta.secondarySubValue, 32))}</text>`
+    : '';
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   ${surfaceDefs ? `<defs>${surfaceDefs}</defs>` : ''}
@@ -576,9 +597,10 @@ export function buildCardSvg(
   <text x="${innerX}" y="${footerY + 57}" font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="${theme.muted}">${escapeXml(meta.secondaryLabel)}</text>
   <text x="${innerX}" y="${footerY + 76}" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="500" fill="${theme.fg}">${escapeXml(truncateText(meta.secondaryValue, 28))}</text>
   ${eccBadge}
+  ${secondarySubLine}
 
-  <line x1="${innerX}" y1="${footerY + 94}" x2="${innerX + innerW}" y2="${footerY + 94}" stroke="${theme.divider}" stroke-width="1"/>
-  <text x="${innerX}" y="${footerY + 114}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateText(meta.helperCopy, 52))}</text>
+  <line x1="${innerX}" y1="${footerY + 94 + subValueOffset}" x2="${innerX + innerW}" y2="${footerY + 94 + subValueOffset}" stroke="${theme.divider}" stroke-width="1"/>
+  <text x="${innerX}" y="${footerY + 114 + subValueOffset}" font-family="Inter, sans-serif" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateText(meta.helperCopy, 52))}</text>
 </svg>`;
 
   return { svg, width, height };

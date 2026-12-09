@@ -344,17 +344,22 @@
             </span>
           </div>
 
-          <div class="flex items-end justify-between gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
             <div class="flex flex-col gap-1 min-w-0">
               <span class="card-muted-text font-label text-[10.5px] font-semibold tracking-wider uppercase">
                 {meta.secondaryLabel}
               </span>
-              <span class="font-mono text-[14px] leading-snug font-medium tabular-nums truncate">
+              <span class="font-mono text-[14px] leading-snug font-medium tabular-nums break-words">
                 {meta.secondaryValue}
               </span>
+              {#if meta.secondarySubValue}
+                <span class="font-mono text-[14px] leading-snug font-medium tabular-nums break-words">
+                  {meta.secondarySubValue}
+                </span>
+              {/if}
             </div>
             <span
-              class="font-mono text-mono-sm shrink-0 {isDecorated
+              class="font-mono text-mono-sm shrink-0 mt-4 {isDecorated
                 ? 'px-2 py-0.5 rounded-sm border border-current/25 bg-current/[0.07] opacity-90'
                 : 'opacity-70'}"
             >

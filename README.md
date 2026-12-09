@@ -1,0 +1,1 @@
+# BurnerQR-Studio

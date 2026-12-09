@@ -50,9 +50,10 @@
           Card Styling &amp; Local Vault
         </h3>
         <p class="font-body text-body-md text-on-surface-variant text-pretty">
-          Switch between Bench Paper, Obsidian, Hospitality, and Blueprint themes, choose Standard,
-          9:16 Lock-Screen, or Cutout print formats, toggle password visibility on the card, and
-          let the local IndexedDB Vault automatically purge expired passes.
+          Switch between 10 curated card themes including Bench Paper, Obsidian, Hospitality, and
+          Blueprint, choose Standard, 9:16 Lock-Screen, or Cutout print formats, toggle password
+          visibility on the card, and let the local IndexedDB Vault automatically purge expired
+          passes.
         </p>
       </article>
     </div>

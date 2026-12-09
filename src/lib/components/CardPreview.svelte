@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    buildPayload,
     calculateContrastRatio,
     type EditorState,
     type QrMatrixResult,
@@ -26,10 +27,14 @@
 
   let exportingPng = $state(false);
   let sharingCard = $state(false);
+  let showRawPayload = $state(false);
   const canShareFiles =
     typeof navigator !== 'undefined' &&
     typeof navigator.share === 'function' &&
     typeof File !== 'undefined';
+
+  const rawPayload = $derived(buildPayload(editor));
+  const isDenseQr = $derived(matrix.version >= 10 && editor.ecc === 'H');
 
   const theme = $derived(CARD_THEMES[editor.surfaceTheme]);
   const meta = $derived(getCardMetadata(editor));
@@ -38,34 +43,42 @@
     renderQrModulesSvg(matrix.data, editor.qrStyle, theme.fg)
   );
 
-  const cardSurfaceClasses = $derived.by(() => {
-    if (editor.surfaceTheme === 'obsidian') {
-      return 'bg-obsidian-card text-on-obsidian-card border-outline-variant';
-    }
-    if (editor.surfaceTheme === 'hospitality') {
-      return 'bg-hospitality-linen text-on-hospitality-linen border-outline-variant';
-    }
-    if (editor.surfaceTheme === 'blueprint') {
-      return 'bg-blueprint-navy text-on-blueprint-navy border-[#324863]';
-    }
-    return 'bg-paper-light text-on-paper-light border-outline-variant';
-  });
-
-  const qrFrameClasses = $derived.by(() => {
-    if (editor.surfaceTheme === 'obsidian') {
-      return 'bg-obsidian-card border-white/25';
-    }
-    if (editor.surfaceTheme === 'hospitality') {
-      return 'bg-hospitality-linen border-outline';
-    }
-    if (editor.surfaceTheme === 'blueprint') {
-      return 'bg-blueprint-navy border-on-blueprint-navy/25';
-    }
-    return 'bg-paper-light border-outline';
-  });
-
   const isWallpaper = $derived(editor.cardFormat === 'Lock-Screen 9:16');
   const isCutout = $derived(editor.cardFormat === 'Print Cutout');
+  const isDecorated = $derived(editor.cardDecor === 'decorated');
+
+  const cardSurfaceStyle = $derived.by(() => {
+    const base = `background-color: ${theme.bg}; color: ${theme.fg}; border-color: ${theme.border};`;
+    if (!isDecorated) return base;
+    if (editor.surfaceTheme === 'blueprint') {
+      return `${base} background-image: linear-gradient(to right, rgba(239, 244, 250, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(239, 244, 250, 0.06) 1px, transparent 1px); background-size: 20px 20px;`;
+    }
+    if (editor.surfaceTheme === 'bench-paper') {
+      return `${base} background-image: radial-gradient(rgba(99, 95, 87, 0.22) 0.8px, transparent 0.8px); background-size: 16px 16px;`;
+    }
+    if (editor.surfaceTheme === 'obsidian') {
+      return `${base} background-image: repeating-linear-gradient(to bottom, rgba(244, 244, 242, 0.04) 0px, rgba(244, 244, 242, 0.04) 1px, transparent 1px, transparent 6px);`;
+    }
+    if (editor.surfaceTheme === 'forest') {
+      return `${base} background-image: repeating-linear-gradient(45deg, rgba(236, 245, 240, 0.055) 0px, rgba(236, 245, 240, 0.055) 1px, transparent 1px, transparent 12px);`;
+    }
+    if (editor.surfaceTheme === 'cobalt') {
+      return `${base} background-image: radial-gradient(rgba(245, 248, 255, 0.22) 1px, transparent 1px); background-size: 20px 20px;`;
+    }
+    if (editor.surfaceTheme === 'terracotta') {
+      return `${base} background-image: linear-gradient(to right, rgba(255, 248, 245, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 248, 245, 0.05) 1px, transparent 1px); background-size: 10px 10px;`;
+    }
+    if (editor.surfaceTheme === 'mint-lab') {
+      return `${base} background-image: linear-gradient(to right, rgba(16, 40, 30, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(16, 40, 30, 0.06) 1px, transparent 1px); background-size: 12px 12px;`;
+    }
+    if (editor.surfaceTheme === 'ochre') {
+      return `${base} background-image: radial-gradient(rgba(31, 25, 12, 0.14) 0.9px, transparent 0.9px), radial-gradient(rgba(31, 25, 12, 0.14) 0.9px, transparent 0.9px); background-size: 14px 14px; background-position: 0 0, 7px 7px;`;
+    }
+    if (editor.surfaceTheme === 'slate') {
+      return `${base} background-image: repeating-linear-gradient(to right, rgba(242, 244, 247, 0.05) 0px, rgba(242, 244, 247, 0.05) 1px, transparent 1px, transparent 8px);`;
+    }
+    return base;
+  });
 
   async function handleDownloadPng() {
     if (exportingPng) return;
@@ -137,6 +150,19 @@
     }
   }
 
+  async function handleCopyRawPayload() {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) {
+      onNotify('Clipboard access is unavailable in this browser context.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(rawPayload);
+      onNotify('Copied raw QR payload to clipboard.');
+    } catch {
+      onNotify('Unable to copy raw payload.');
+    }
+  }
+
   async function handleShareCard() {
     if (!canShareFiles || sharingCard) return;
     sharingCard = true;
@@ -169,15 +195,42 @@
 <section
   id="preview-column"
   aria-label="Live Physical Card Preview and Export Studio"
-  class="workbench-dot-grid bg-surface p-gutter-md lg:p-gutter-xl flex flex-col items-center justify-between gap-gutter-lg"
+  class="bg-transparent p-gutter-md lg:p-gutter-xl flex flex-col items-center justify-between gap-gutter-lg"
 >
-  <div class="no-print w-full max-w-md flex items-center justify-between">
-    <span class="font-mono text-mono-sm text-on-surface-variant uppercase">
-      LIVE PREVIEW • 1:1 SCALE
-    </span>
-    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
-      {matrix.byteLength} BYTES
-    </span>
+  <div class="no-print w-full max-w-md flex flex-col gap-2">
+    <div class="flex items-center justify-between">
+      <span class="font-mono text-mono-sm text-on-surface-variant uppercase">
+        LIVE PREVIEW • 1:1 SCALE
+      </span>
+      <button
+        type="button"
+        aria-expanded={showRawPayload}
+        onclick={() => (showRawPayload = !showRawPayload)}
+        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-surface-container border border-outline font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:border-outline-variant tabular-nums transition-colors duration-state-change"
+      >
+        <span>{matrix.byteLength} BYTES</span>
+        <span class="text-safety-orange">•</span>
+        <span>{showRawPayload ? 'Hide Raw' : 'Inspect'}</span>
+      </button>
+    </div>
+
+    {#if showRawPayload}
+      <div class="rounded bg-surface-container border border-outline p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-mono-sm text-on-surface-variant uppercase">
+            ENCODED QR PAYLOAD
+          </span>
+          <button
+            type="button"
+            onclick={handleCopyRawPayload}
+            class="px-2 py-0.5 rounded-sm bg-surface-container-low border border-outline font-mono text-mono-sm text-on-surface hover:bg-surface-container-high transition-colors duration-state-change"
+          >
+            Copy Raw
+          </button>
+        </div>
+        <pre class="font-mono text-mono-sm text-on-surface whitespace-pre-wrap break-all bg-surface-container-low border border-outline rounded-sm p-2 max-h-28 overflow-y-auto">{rawPayload}</pre>
+      </div>
+    {/if}
   </div>
 
   <div class="w-full max-w-md flex items-center justify-center my-auto">
@@ -199,8 +252,16 @@
       {/if}
 
       <article
-        class="relative w-full {isWallpaper ? 'max-w-[300px] sm:max-w-[310px]' : 'max-w-sm'} rounded-md border p-4 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change {cardSurfaceClasses}"
+        style={cardSurfaceStyle}
+        class="relative w-full overflow-hidden {isWallpaper ? 'max-w-[300px] sm:max-w-[310px]' : 'max-w-sm'} rounded-md border p-4 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change"
       >
+        {#if isDecorated && editor.surfaceTheme === 'obsidian'}
+          <span class="pointer-events-none absolute top-0 left-0 right-0 h-[3px] bg-safety-orange" aria-hidden="true"></span>
+        {/if}
+        {#if isDecorated && editor.surfaceTheme === 'hospitality'}
+          <span class="pointer-events-none absolute inset-2 rounded border border-current/20" aria-hidden="true"></span>
+        {/if}
+
         <span
           class="pointer-events-none absolute top-2 left-2 w-3 h-3 border-t border-l border-current opacity-45"
           aria-hidden="true"
@@ -226,55 +287,110 @@
           </div>
         {/if}
 
-        <header class="flex items-center justify-between border-b border-current/20 pb-3 pt-1">
-          <div class="flex items-center gap-gutter-xs">
+        <header class="flex items-center justify-between gap-2 border-b border-current/20 pb-3 pt-1">
+          <div class="flex items-center gap-1.5 min-w-0">
             <span class="w-2 h-2 rounded-full bg-safety-orange shrink-0" aria-hidden="true"></span>
-            <span class="font-label text-label-sm tracking-widest uppercase">
+            {#if isDecorated}
+              {#if editor.mode === 'wifi'}
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M2.2 6.2a8 8 0 0 1 11.6 0" />
+                  <path d="M4.6 8.8a4.7 4.7 0 0 1 6.8 0" />
+                  <circle cx="8" cy="11.8" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              {:else if editor.mode === 'link'}
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M6.2 9.8 9.8 6.2" />
+                  <path d="M7.6 4.4 9 3a2.6 2.6 0 0 1 3.7 3.7l-1.4 1.4" />
+                  <path d="M8.4 11.6 7 13a2.6 2.6 0 0 1-3.7-3.7l1.4-1.4" />
+                </svg>
+              {:else}
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="8" cy="5.5" r="2.3" />
+                  <path d="M3.5 13a4.5 4.5 0 0 1 9 0" />
+                </svg>
+              {/if}
+            {/if}
+            <span class="font-label text-label-sm tracking-widest uppercase truncate">
               {meta.kicker}
             </span>
           </div>
-          <span class="font-mono text-mono-sm opacity-75">{meta.badge}</span>
+          <span
+            class="font-mono text-mono-sm shrink-0 {isDecorated
+              ? 'px-2 py-0.5 rounded-sm border border-current/25 bg-current/[0.07] opacity-90'
+              : 'opacity-75'}"
+          >
+            {meta.badge}
+          </span>
         </header>
 
-        <div class="flex items-center justify-center py-2">
-          <div class="p-3 rounded-sm border {qrFrameClasses}">
-            <svg
-              viewBox={`0 0 ${matrix.size} ${matrix.size}`}
-              class="w-40 h-40 sm:w-48 sm:h-48 block"
-              shape-rendering={editor.qrStyle === 'square' ? 'crispEdges' : 'geometricPrecision'}
-              role="img"
-              aria-label={`Generated QR code for ${meta.primaryValue}`}
+        <div class="flex flex-col items-center justify-center py-2 gap-1.5">
+          {#if isDecorated}
+            <span class="font-mono text-[9px] tracking-[0.2em] opacity-55 uppercase">
+              SCAN TARGET
+            </span>
+          {/if}
+          <div class="relative">
+            {#if isDecorated}
+              <span class="pointer-events-none absolute -top-1.5 -left-1.5 w-3.5 h-3.5 border-t-2 border-l-2 border-safety-orange" aria-hidden="true"></span>
+              <span class="pointer-events-none absolute -top-1.5 -right-1.5 w-3.5 h-3.5 border-t-2 border-r-2 border-safety-orange" aria-hidden="true"></span>
+              <span class="pointer-events-none absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 border-b-2 border-l-2 border-safety-orange" aria-hidden="true"></span>
+              <span class="pointer-events-none absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 border-b-2 border-r-2 border-safety-orange" aria-hidden="true"></span>
+            {/if}
+            <div
+              style="background-color: {theme.bg}; border-color: {theme.qrBorder};"
+              class="p-3 rounded-sm border"
             >
-              {@html modulesSvg}
-            </svg>
+              <svg
+                viewBox={`0 0 ${matrix.size} ${matrix.size}`}
+                class="w-40 h-40 sm:w-48 sm:h-48 block"
+                shape-rendering={editor.qrStyle === 'square' ? 'crispEdges' : 'geometricPrecision'}
+                role="img"
+                aria-label={`Generated QR code for ${meta.primaryValue}`}
+              >
+                {@html modulesSvg}
+              </svg>
+            </div>
           </div>
         </div>
 
-        <div class="border-t border-current/20 pt-3 pb-1 flex flex-col gap-2">
-          <div class="flex flex-col">
-            <span class="font-label text-label-sm opacity-75 uppercase">
+        <div class="border-t border-current/20 pt-3.5 pb-1 flex flex-col gap-3.5">
+          <div class="flex flex-col gap-1">
+            <span
+              style="color: {theme.muted};"
+              class="font-label text-[10.5px] font-semibold tracking-wider uppercase"
+            >
               {meta.primaryLabel}
             </span>
-            <span class="font-headline text-headline-lg tracking-tight break-all">
+            <span class="font-headline text-[22px] leading-tight font-bold tracking-tight break-all">
               {meta.primaryValue}
             </span>
           </div>
 
-          <div class="flex items-center justify-between gap-gutter-sm">
-            <div class="flex flex-col min-w-0">
-              <span class="font-label text-label-sm opacity-75 uppercase">
+          <div class="flex items-end justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-1 min-w-0">
+              <span
+                style="color: {theme.muted};"
+                class="font-label text-[10.5px] font-semibold tracking-wider uppercase"
+              >
                 {meta.secondaryLabel}
               </span>
-              <span class="font-mono text-mono-md tabular-nums truncate">
+              <span class="font-mono text-[14px] leading-snug font-medium tabular-nums truncate">
                 {meta.secondaryValue}
               </span>
             </div>
-            <span class="font-mono text-mono-sm opacity-70 shrink-0">
+            <span
+              class="font-mono text-mono-sm shrink-0 {isDecorated
+                ? 'px-2 py-0.5 rounded-sm border border-current/25 bg-current/[0.07] opacity-90'
+                : 'opacity-70'}"
+            >
               ECC-{editor.ecc}
             </span>
           </div>
 
-          <p class="font-body text-body-sm opacity-75 pt-2 border-t border-current/15">
+          <p
+            style="color: {theme.muted};"
+            class="font-body text-body-sm pt-2.5 border-t border-current/15"
+          >
             {meta.helperCopy}
           </p>
         </div>
@@ -300,7 +416,13 @@
           />
         </svg>
         <span class="font-mono text-mono-sm text-on-surface">
-          {contrast.scannable ? theme.statusLabel : 'Low Contrast Warning'}
+          {#if !contrast.scannable}
+            Low Contrast Warning
+          {:else if isDenseQr}
+            Dense QR (V{matrix.version}) • Try ECC-M
+          {:else}
+            {theme.statusLabel}
+          {/if}
         </span>
       </div>
       <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
@@ -313,20 +435,24 @@
         type="button"
         disabled={exportingPng}
         onclick={handleDownloadPng}
-        class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded bg-safety-orange text-on-safety-orange font-label text-label-md hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-opacity duration-state-change"
+        class="group relative w-full overflow-hidden inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-gradient-to-b from-[#F05A24]/92 to-[#E84C14]/88 backdrop-blur-md border border-white/30 text-on-safety-orange font-label text-label-md shadow-[0_8px_26px_-6px_rgba(232,76,20,0.55),inset_0_1px_0_rgba(255,255,255,0.38)] hover:-translate-y-0.5 hover:shadow-[0_12px_34px_-4px_rgba(232,76,20,0.75),inset_0_1px_0_rgba(255,255,255,0.48)] active:translate-y-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-safety-orange focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-all duration-150"
       >
-        <svg viewBox="0 0 20 20" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        ></span>
+        <svg viewBox="0 0 20 20" class="relative w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
           <path d="M10 3.5V12.5M10 12.5L6.5 9M10 12.5L13.5 9" stroke-linecap="round" stroke-linejoin="round" />
           <path d="M4 15.5H16" stroke-linecap="round" />
         </svg>
-        <span>{exportingPng ? 'Rendering PNG...' : 'Download PNG'}</span>
+        <span class="relative">{exportingPng ? 'Rendering PNG...' : 'Download PNG'}</span>
       </button>
 
       <div class="grid grid-cols-2 gap-gutter-sm">
         <button
           type="button"
           onclick={handleExportSvg}
-          class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-colors duration-state-change"
+          class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded-full bg-surface-container/65 backdrop-blur-md text-on-surface border border-outline-variant/85 font-label text-label-md shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-0.5 hover:bg-surface-container/85 hover:border-safety-orange/45 hover:shadow-[0_6px_20px_-4px_rgba(232,76,20,0.22),inset_0_1px_0_rgba(255,255,255,0.3)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-all duration-150"
         >
           <svg viewBox="0 0 20 20" class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <path d="M7 6L3 10L7 14M13 6L17 10L13 14" stroke-linecap="round" stroke-linejoin="round" />
@@ -337,7 +463,7 @@
         <button
           type="button"
           onclick={handlePrintCard}
-          class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-colors duration-state-change"
+          class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded-full bg-surface-container/65 backdrop-blur-md text-on-surface border border-outline-variant/85 font-label text-label-md shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-0.5 hover:bg-surface-container/85 hover:border-safety-orange/45 hover:shadow-[0_6px_20px_-4px_rgba(232,76,20,0.22),inset_0_1px_0_rgba(255,255,255,0.3)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-all duration-150"
         >
           <svg viewBox="0 0 20 20" class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <path d="M6 7V3.5h8V7M5 13.5H3.5v-5A1.5 1.5 0 0 1 5 7h10a1.5 1.5 0 0 1 1.5 1.5v5H15" stroke-linejoin="round" />
@@ -349,7 +475,7 @@
         <button
           type="button"
           onclick={handleCopyDetails}
-          class="{canShareFiles ? '' : 'col-span-2'} inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-colors duration-state-change"
+          class="{canShareFiles ? '' : 'col-span-2'} inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded-full bg-surface-container/65 backdrop-blur-md text-on-surface border border-outline-variant/85 font-label text-label-md shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-0.5 hover:bg-surface-container/85 hover:border-safety-orange/45 hover:shadow-[0_6px_20px_-4px_rgba(232,76,20,0.22),inset_0_1px_0_rgba(255,255,255,0.3)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-all duration-150"
         >
           <svg viewBox="0 0 20 20" class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <rect x="7" y="7" width="9" height="10" rx="1.2" />
@@ -363,7 +489,7 @@
             type="button"
             disabled={sharingCard}
             onclick={handleShareCard}
-            class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-surface-container text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container-high disabled:opacity-60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-colors duration-state-change"
+            class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded-full bg-surface-container/65 backdrop-blur-md text-on-surface border border-outline-variant/85 font-label text-label-md shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-0.5 hover:bg-surface-container/85 hover:border-safety-orange/45 hover:shadow-[0_6px_20px_-4px_rgba(232,76,20,0.22),inset_0_1px_0_rgba(255,255,255,0.3)] active:translate-y-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-safety-orange transition-all duration-150"
           >
             <svg viewBox="0 0 20 20" class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
               <circle cx="14.5" cy="5" r="2" />

@@ -4,6 +4,7 @@ import type {
   CardDecor,
   CardFormat,
   CardTheme,
+  CustomTimerUnit,
   EccLevel,
   EditorState,
   LinkData,
@@ -28,6 +29,8 @@ export interface VaultEntry {
   ecc: EccLevel;
   showPasswordOnCard: boolean;
   timer: AutoWipeTimer;
+  customTimerValue?: number;
+  customTimerUnit?: CustomTimerUnit;
   createdAt: number;
   expiresAt: number | null;
   singleScan: boolean;
@@ -48,7 +51,12 @@ function clonePlain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function computeExpiry(timer: AutoWipeTimer, createdAt: number): {
+export function computeExpiry(
+  timer: AutoWipeTimer,
+  createdAt: number,
+  customValue = 30,
+  customUnit: CustomTimerUnit = 'minutes'
+): {
   expiresAt: number | null;
   singleScan: boolean;
 } {
@@ -58,28 +66,51 @@ function computeExpiry(timer: AutoWipeTimer, createdAt: number): {
   if (timer === '24 Hours') {
     return { expiresAt: createdAt + 24 * 60 * 60 * 1000, singleScan: false };
   }
+  if (timer === 'Custom') {
+    const safeVal = Math.max(1, Math.min(999, Math.floor(Number(customValue) || 1)));
+    const unitMs =
+      customUnit === 'days'
+        ? 24 * 60 * 60 * 1000
+        : customUnit === 'hours'
+          ? 60 * 60 * 1000
+          : 60 * 1000;
+    return { expiresAt: createdAt + safeVal * unitMs, singleScan: false };
+  }
   if (timer === 'Single Scan') {
     return { expiresAt: null, singleScan: true };
   }
   return { expiresAt: null, singleScan: false };
 }
 
+function formatTimerLabel(state: EditorState): string {
+  if (state.timer !== 'Custom') return state.timer;
+  const safeVal = Math.max(1, Math.min(999, Math.floor(Number(state.customTimerValue) || 1)));
+  const unitShort =
+    state.customTimerUnit === 'days'
+      ? 'd'
+      : state.customTimerUnit === 'hours'
+        ? 'h'
+        : 'm';
+  return `Custom (${safeVal}${unitShort})`;
+}
+
 function getEntryMeta(state: EditorState): { label: string; subtitle: string } {
+  const timerLabel = formatTimerLabel(state);
   if (state.mode === 'wifi') {
     return {
       label: state.wifi.ssid.trim() || 'UNTITLED_NET',
-      subtitle: `${state.wifi.security} • ECC-${state.ecc} • ${state.timer}`,
+      subtitle: `${state.wifi.security} • ECC-${state.ecc} • ${timerLabel}`,
     };
   }
   if (state.mode === 'link') {
     return {
       label: state.link.title.trim() || 'TEMP_DROP',
-      subtitle: `BURNER LINK • ECC-${state.ecc} • ${state.timer}`,
+      subtitle: `BURNER LINK • ECC-${state.ecc} • ${timerLabel}`,
     };
   }
   return {
     label: state.vcard.name.trim() || 'Unnamed Contact',
-    subtitle: `VCARD 3.0 • ECC-${state.ecc} • ${state.timer}`,
+    subtitle: `VCARD 3.0 • ECC-${state.ecc} • ${timerLabel}`,
   };
 }
 
@@ -190,7 +221,13 @@ class VaultStore {
 
   async saveFromEditor(state: EditorState): Promise<VaultEntry> {
     const createdAt = Date.now();
-    const { expiresAt, singleScan } = computeExpiry(state.timer, createdAt);
+    const safeCustomVal = Math.max(1, Math.min(999, Math.floor(Number(state.customTimerValue) || 1)));
+    const { expiresAt, singleScan } = computeExpiry(
+      state.timer,
+      createdAt,
+      safeCustomVal,
+      state.customTimerUnit
+    );
     const { label, subtitle } = getEntryMeta(state);
 
     const entry: VaultEntry = {
@@ -208,6 +245,8 @@ class VaultStore {
       ecc: state.ecc,
       showPasswordOnCard: state.showPasswordOnCard,
       timer: state.timer,
+      customTimerValue: safeCustomVal,
+      customTimerUnit: state.customTimerUnit,
       createdAt,
       expiresAt,
       singleScan,
@@ -235,6 +274,18 @@ class VaultStore {
         await db.delete(STORE_NAME, id);
       } catch {
         // Ignore IDB delete error
+      }
+    }
+  }
+
+  async purgeAll(): Promise<void> {
+    this.entries = [];
+    if (typeof indexedDB !== 'undefined') {
+      try {
+        const db = await this.getDb();
+        await db.clear(STORE_NAME);
+      } catch {
+        // Ignore IDB clear error
       }
     }
   }

@@ -8,9 +8,17 @@
     onClose: () => void;
     onLoad: (id: string) => void;
     onPurge: (id: string) => void;
+    onPurgeAll: () => void;
   }
 
-  let { open, entries, getCountdown, onClose, onLoad, onPurge }: Props = $props();
+  let { open, entries, getCountdown, onClose, onLoad, onPurge, onPurgeAll }: Props = $props();
+  let confirmingPurgeAll = $state(false);
+
+  $effect(() => {
+    if (!open || entries.length === 0) {
+      confirmingPurgeAll = false;
+    }
+  });
 
   function handleWindowKeydown(event: KeyboardEvent) {
     if (open && event.key === 'Escape') {
@@ -54,10 +62,30 @@
         </button>
       </header>
 
-      <p class="font-body text-body-sm text-on-surface-variant">
-        Stored strictly in local device IndexedDB storage. Entries auto-purge when their
-        self-destruct timer expires.
-      </p>
+      <div class="flex items-center justify-between gap-2">
+        <p class="font-body text-body-sm text-on-surface-variant">
+          Stored strictly in local device IndexedDB storage. Entries auto-purge when their
+          self-destruct timer expires.
+        </p>
+        {#if entries.length > 0}
+          <button
+            type="button"
+            onclick={() => {
+              if (confirmingPurgeAll) {
+                confirmingPurgeAll = false;
+                onPurgeAll();
+              } else {
+                confirmingPurgeAll = true;
+              }
+            }}
+            class="shrink-0 px-2.5 py-1 rounded-sm border font-mono text-mono-sm transition-colors duration-state-change {confirmingPurgeAll
+              ? 'border-danger bg-danger text-on-danger'
+              : 'border-outline bg-surface-container-low text-on-surface-variant hover:text-danger'}"
+          >
+            {confirmingPurgeAll ? 'Confirm Wipe?' : 'Purge All'}
+          </button>
+        {/if}
+      </div>
 
       <div class="flex flex-col gap-gutter-sm overflow-y-auto flex-1 pr-0.5">
         {#if entries.length === 0}

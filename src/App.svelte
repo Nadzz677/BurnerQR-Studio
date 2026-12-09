@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Header from './lib/components/Header.svelte';
+  import InteractiveDotGrid from './lib/components/InteractiveDotGrid.svelte';
   import QuickStartRibbon from './lib/components/QuickStartRibbon.svelte';
   import ConfigPanel from './lib/components/ConfigPanel.svelte';
   import CardPreview from './lib/components/CardPreview.svelte';
@@ -46,6 +47,8 @@
     ecc: 'H',
     showPasswordOnCard: false,
     timer: '24 Hours',
+    customTimerValue: 30,
+    customTimerUnit: 'minutes',
   });
 
   const payload = $derived(buildPayload(editor));
@@ -79,7 +82,11 @@
 
   async function handleSaveToVault() {
     const saved = await vaultStore.saveFromEditor(editor);
-    notify(`Saved "${saved.label}" to local vault (${saved.timer}).`);
+    const timerDesc =
+      saved.timer === 'Custom'
+        ? `${saved.customTimerValue ?? 30} ${saved.customTimerUnit ?? 'minutes'}`
+        : saved.timer;
+    notify(`Saved "${saved.label}" to local vault (${timerDesc}).`);
   }
 
   async function handleLoadFromVault(id: string) {
@@ -97,6 +104,8 @@
     editor.ecc = entry.ecc;
     editor.showPasswordOnCard = entry.showPasswordOnCard;
     editor.timer = entry.timer;
+    editor.customTimerValue = entry.customTimerValue ?? 30;
+    editor.customTimerUnit = entry.customTimerUnit ?? 'minutes';
 
     vaultOpen = false;
     notify(
@@ -108,6 +117,11 @@
 
   async function handlePurgeFromVault(id: string) {
     await vaultStore.purge(id);
+  }
+
+  async function handlePurgeAllFromVault() {
+    await vaultStore.purgeAll();
+    notify('All entries purged from local vault.');
   }
 
   onMount(() => {
@@ -125,7 +139,9 @@
   });
 </script>
 
-<div class="min-h-screen flex flex-col bg-surface workbench-dot-grid text-on-surface">
+<InteractiveDotGrid {theme} />
+
+<div class="relative z-10 min-h-screen flex flex-col text-on-surface">
   <Header
     vaultCount={vaultStore.entries.length}
     {theme}
@@ -162,5 +178,6 @@
     onClose={() => (vaultOpen = false)}
     onLoad={handleLoadFromVault}
     onPurge={handlePurgeFromVault}
+    onPurgeAll={handlePurgeAllFromVault}
   />
 </div>

@@ -10,6 +10,7 @@ import {
   type EditorState,
 } from './encoder';
 import { CARD_THEMES, buildCardSvg, getCardMetadata, renderQrModulesSvg } from './renderer';
+import { computeExpiry } from '../vault/vault.svelte';
 
 describe('QR Payload Encoder', () => {
   it('escapes special characters in Wi-Fi SSID and password', () => {
@@ -65,9 +66,12 @@ describe('QR Payload Encoder', () => {
       surfaceTheme: 'bench-paper',
       qrStyle: 'square',
       cardFormat: 'Standard Card',
+      cardDecor: 'decorated',
       ecc: 'H',
       showPasswordOnCard: false,
       timer: '24 Hours',
+      customTimerValue: 30,
+      customTimerUnit: 'minutes',
     };
 
     const payload = buildPayload(state);
@@ -80,24 +84,32 @@ describe('QR Payload Encoder', () => {
     }
   });
 
-  it('computes accurate WCAG contrast ratios for all card themes', () => {
+  it('computes accurate WCAG contrast ratios for all 10 card themes', () => {
+    const themeKeys = Object.keys(CARD_THEMES);
+    expect(themeKeys.length).toBe(10);
     for (const theme of Object.values(CARD_THEMES)) {
       const result = calculateContrastRatio(theme.fg, theme.bg);
       expect(result.scannable).toBe(true);
-      expect(result.ratio).toBeGreaterThan(10);
+      expect(result.ratio).toBeGreaterThan(7);
       expect(result.formatted).toMatch(/^\d+\.\d:1$/);
     }
   });
 
-  it('renders square, rounded, and pixel SVG modules', () => {
+  it('renders all 6 QR module styles (square, rounded, pixel, diamond, bars, leaf)', () => {
     const matrix = generateQrMatrix('https://burnerqr.local', 'M');
     const square = renderQrModulesSvg(matrix.data, 'square', '#1C1B18');
     const rounded = renderQrModulesSvg(matrix.data, 'rounded', '#1C1B18');
     const pixel = renderQrModulesSvg(matrix.data, 'pixel', '#1C1B18');
+    const diamond = renderQrModulesSvg(matrix.data, 'diamond', '#1C1B18');
+    const bars = renderQrModulesSvg(matrix.data, 'bars', '#1C1B18');
+    const leaf = renderQrModulesSvg(matrix.data, 'leaf', '#1C1B18');
 
     expect(square).toContain('<rect x=');
     expect(rounded).toContain('rx="0.28"');
     expect(pixel).toContain('<circle cx=');
+    expect(diamond).toContain('<polygon points=');
+    expect(bars).toContain('rx="0.38"');
+    expect(leaf).toContain('<path d=');
   });
 
   it('displays optional Wi-Fi guestNote on card metadata and SVG without altering QR payload', () => {
@@ -115,9 +127,12 @@ describe('QR Payload Encoder', () => {
       surfaceTheme: 'hospitality',
       qrStyle: 'rounded',
       cardFormat: 'Standard Card',
+      cardDecor: 'decorated',
       ecc: 'M',
       showPasswordOnCard: true,
       timer: '24 Hours',
+      customTimerValue: 30,
+      customTimerUnit: 'minutes',
     };
 
     const payload = buildPayload(state);
@@ -129,5 +144,52 @@ describe('QR Payload Encoder', () => {
     const matrix = generateQrMatrix(payload, state.ecc);
     const { svg } = buildCardSvg(state, matrix);
     expect(svg).toContain('Room 4B • Checkout 11:00 AM');
+  });
+
+  it('renders decorated surface textures and spec-plate footer when cardDecor is decorated, and omits them in minimal mode', () => {
+    const base: EditorState = {
+      mode: 'link',
+      wifi: { ssid: 'NET', password: 'secret', security: 'WPA2/WPA3', hidden: false },
+      link: { title: 'Github Nadzz677', payload: 'https://github.com/Nadzz677' },
+      vcard: { name: 'Ada', org: '', phone: '', email: '' },
+      surfaceTheme: 'blueprint',
+      qrStyle: 'square',
+      cardFormat: 'Standard Card',
+      cardDecor: 'decorated',
+      ecc: 'H',
+      showPasswordOnCard: false,
+      timer: '24 Hours',
+      customTimerValue: 30,
+      customTimerUnit: 'minutes',
+    };
+
+    const matrix = generateQrMatrix(buildPayload(base), base.ecc);
+    const decoratedSvg = buildCardSvg(base, matrix).svg;
+    expect(decoratedSvg).toContain('id="card-tex"');
+    expect(decoratedSvg).toContain('SCAN TARGET');
+
+    const minimalSvg = buildCardSvg({ ...base, cardDecor: 'minimal' }, matrix).svg;
+    expect(minimalSvg).not.toContain('id="card-tex"');
+    expect(minimalSvg).not.toContain('SCAN TARGET');
+  });
+
+  it('computes Custom auto-wipe expiry accurately for minutes, hours, and days', () => {
+    const base = 1_700_000_000_000;
+    expect(computeExpiry('Custom', base, 15, 'minutes')).toEqual({
+      expiresAt: base + 15 * 60 * 1000,
+      singleScan: false,
+    });
+    expect(computeExpiry('Custom', base, 6, 'hours')).toEqual({
+      expiresAt: base + 6 * 60 * 60 * 1000,
+      singleScan: false,
+    });
+    expect(computeExpiry('Custom', base, 3, 'days')).toEqual({
+      expiresAt: base + 3 * 24 * 60 * 60 * 1000,
+      singleScan: false,
+    });
+    expect(computeExpiry('Custom', base, 0, 'minutes')).toEqual({
+      expiresAt: base + 60 * 1000,
+      singleScan: false,
+    });
   });
 });

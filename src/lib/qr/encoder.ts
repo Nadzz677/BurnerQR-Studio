@@ -3,11 +3,22 @@ import { encode } from 'uqr';
 export type QrMode = 'wifi' | 'link' | 'vcard';
 export type WifiSecurity = 'WPA2/WPA3' | 'WEP' | 'None';
 export type EccLevel = 'L' | 'M' | 'Q' | 'H';
-export type QrStyle = 'square' | 'rounded' | 'pixel';
-export type CardTheme = 'bench-paper' | 'obsidian' | 'hospitality' | 'blueprint';
+export type QrStyle = 'square' | 'rounded' | 'pixel' | 'diamond' | 'bars' | 'leaf';
+export type CardTheme =
+  | 'bench-paper'
+  | 'obsidian'
+  | 'hospitality'
+  | 'blueprint'
+  | 'forest'
+  | 'cobalt'
+  | 'terracotta'
+  | 'mint-lab'
+  | 'ochre'
+  | 'slate';
 export type CardFormat = 'Standard Card' | 'Lock-Screen 9:16' | 'Print Cutout';
 export type CardDecor = 'decorated' | 'minimal';
-export type AutoWipeTimer = 'Never' | '1 Hour' | '24 Hours' | 'Single Scan';
+export type AutoWipeTimer = 'Never' | '1 Hour' | '24 Hours' | 'Single Scan' | 'Custom';
+export type CustomTimerUnit = 'minutes' | 'hours' | 'days';
 
 export interface WifiData {
   ssid: string;
@@ -41,6 +52,8 @@ export interface EditorState {
   ecc: EccLevel;
   showPasswordOnCard: boolean;
   timer: AutoWipeTimer;
+  customTimerValue: number;
+  customTimerUnit: CustomTimerUnit;
 }
 
 export interface QrMatrixResult {

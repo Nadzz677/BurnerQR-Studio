@@ -7,6 +7,7 @@ import {
   escapeVcardField,
   escapeWifiField,
   generateQrMatrix,
+  generateStrongPassword,
   type EditorState,
 } from './encoder';
 import { CARD_THEMES, buildCardSvg, getCardMetadata, renderQrModulesSvg } from './renderer';
@@ -300,5 +301,14 @@ describe('QR Payload Encoder', () => {
     expect(entry.wifi.security).toBe('WPA2/WPA3');
     expect(entry.customTimerValue).toBe(999);
     expect(entry.customTimerUnit).toBe('minutes');
+  });
+
+  it('generates a 20-character random password with letters, numbers, and symbols', () => {
+    const pw = generateStrongPassword(20);
+    expect(pw.length).toBe(20);
+    expect(pw).toMatch(/[a-z]/);
+    expect(pw).toMatch(/[A-Z]/);
+    expect(pw).toMatch(/[0-9]/);
+    expect(pw).toMatch(/[!@#$%^&*\-_=+?]/);
   });
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     ECC_RECOVERY_MAP,
+    generateStrongPassword,
     type AutoWipeTimer,
     type CardDecor,
     type CardFormat,
@@ -94,23 +95,12 @@
     return `Automatically deletes this saved entry from your local Vault after ${val} ${unitLabel}.`;
   });
 
-  const PASSPHRASE_WORDS = [
-    'amber', 'anvil', 'atlas', 'birch', 'cedar', 'cinder', 'copper', 'delta',
-    'flint', 'frost', 'granite', 'harbor', 'kestrel', 'lumen', 'marble', 'nordic',
-    'ochre', 'orbit', 'quartz', 'river', 'slate', 'signal', 'timber', 'zenith',
-  ];
-
   function generateWifiPassphrase() {
-    const bytes = new Uint32Array(3);
-    crypto.getRandomValues(bytes);
-    const w1 = PASSPHRASE_WORDS[bytes[0] % PASSPHRASE_WORDS.length];
-    const w2 = PASSPHRASE_WORDS[bytes[1] % PASSPHRASE_WORDS.length];
-    const digits = String(bytes[2] % 10000).padStart(4, '0');
-    editor.wifi.password = `${w1}-${w2}-${digits}`;
+    editor.wifi.password = generateStrongPassword(20);
     if (editor.wifi.security === 'None') {
       editor.wifi.security = 'WPA2/WPA3';
     }
-    onNotify('Generated new 16+ char Wi-Fi passphrase.');
+    onNotify('Generated new 20-char Wi-Fi password.');
   }
 
   function clearActiveForm() {

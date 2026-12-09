@@ -78,6 +78,50 @@ export const ECC_RECOVERY_MAP: Record<EccLevel, string> = {
   H: '30% RECOVERY',
 };
 
+const PW_LOWER = 'abcdefghijklmnopqrstuvwxyz';
+const PW_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const PW_DIGITS = '0123456789';
+const PW_SYMBOLS = '!@#$%^&*-_=+?';
+const PW_ALL = `${PW_LOWER}${PW_UPPER}${PW_DIGITS}${PW_SYMBOLS}`;
+
+function randomIndex(max: number): number {
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(0x100000000 / max) * max;
+  let value: number;
+  do {
+    crypto.getRandomValues(buf);
+    value = buf[0];
+  } while (value >= limit);
+  return value % max;
+}
+
+/**
+ * Generates a cryptographically random password of exactly `length` characters (default 20)
+ * combining uppercase/lowercase letters, numbers, and symbols.
+ */
+export function generateStrongPassword(length = 20): string {
+  const safeLen = Math.max(8, Math.min(64, Math.floor(length)));
+  const chars: string[] = [
+    PW_LOWER[randomIndex(PW_LOWER.length)],
+    PW_UPPER[randomIndex(PW_UPPER.length)],
+    PW_DIGITS[randomIndex(PW_DIGITS.length)],
+    PW_SYMBOLS[randomIndex(PW_SYMBOLS.length)],
+  ];
+
+  while (chars.length < safeLen) {
+    chars.push(PW_ALL[randomIndex(PW_ALL.length)]);
+  }
+
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomIndex(i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+
+  return chars.join('');
+}
+
 function stripControlChars(value: string): string {
   return value.replace(/[\u0000-\u001F\u007F]/g, '');
 }

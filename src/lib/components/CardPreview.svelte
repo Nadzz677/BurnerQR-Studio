@@ -385,9 +385,9 @@
             <span class="card-muted-text font-label text-[10.5px] font-semibold tracking-wider uppercase">
               {meta.primaryLabel}
             </span>
-            <div class="flex items-center gap-2">
-              {@render fieldIcon(meta.primaryIcon)}
-              <span class="font-headline text-[22px] leading-tight font-bold tracking-tight break-all">
+            <div class="flex items-start gap-2">
+              <span class="mt-1 shrink-0">{@render fieldIcon(meta.primaryIcon)}</span>
+              <span class="font-headline text-[21px] leading-snug font-bold tracking-tight break-words min-w-0">
                 {meta.primaryValue}
               </span>
             </div>
@@ -399,9 +399,9 @@
                 {meta.secondaryLabel}
               </span>
               {#each meta.secondaryItems as item}
-                <div class="flex items-center gap-2 min-w-0">
-                  {@render fieldIcon(item.icon)}
-                  <span class="font-mono text-[14px] leading-snug font-medium tabular-nums break-all">
+                <div class="flex items-start gap-2 min-w-0">
+                  <span class="mt-0.5 shrink-0">{@render fieldIcon(item.icon)}</span>
+                  <span class="font-mono text-[14px] leading-snug font-medium tabular-nums break-words min-w-0">
                     {item.text}
                   </span>
                 </div>

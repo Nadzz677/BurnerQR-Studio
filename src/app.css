@@ -265,6 +265,154 @@
   }
 }
 
+.card-theme-bench-paper {
+  --card-bg: #F6F5F2;
+  --card-fg: #1C1B18;
+  --card-muted: #635F57;
+  --card-border: #C8C3B8;
+  --card-qr-border: #D6D2C9;
+}
+.card-theme-obsidian {
+  --card-bg: #141518;
+  --card-fg: #F4F4F2;
+  --card-muted: #A3A39E;
+  --card-border: #44413A;
+  --card-qr-border: rgba(163, 163, 158, 0.3);
+}
+.card-theme-hospitality {
+  --card-bg: #2B2118;
+  --card-fg: #FAF6EE;
+  --card-muted: #D2C5B4;
+  --card-border: #5A4636;
+  --card-qr-border: rgba(250, 246, 238, 0.28);
+}
+.card-theme-blueprint {
+  --card-bg: #162436;
+  --card-fg: #EFF4FA;
+  --card-muted: #A7BACF;
+  --card-border: #324863;
+  --card-qr-border: rgba(239, 244, 250, 0.25);
+}
+.card-theme-forest {
+  --card-bg: #13261E;
+  --card-fg: #ECF5F0;
+  --card-muted: #9ABCAE;
+  --card-border: #2B4D3E;
+  --card-qr-border: rgba(236, 245, 240, 0.25);
+}
+.card-theme-cobalt {
+  --card-bg: #123985;
+  --card-fg: #F5F8FF;
+  --card-muted: #B7CCF5;
+  --card-border: #315CB3;
+  --card-qr-border: rgba(245, 248, 255, 0.28);
+}
+.card-theme-terracotta {
+  --card-bg: #8A2914;
+  --card-fg: #FFF8F5;
+  --card-muted: #F2C9BE;
+  --card-border: #B84A32;
+  --card-qr-border: rgba(255, 248, 245, 0.28);
+}
+.card-theme-mint-lab {
+  --card-bg: #DCEEE5;
+  --card-fg: #10281E;
+  --card-muted: #46695A;
+  --card-border: #A7CEBB;
+  --card-qr-border: rgba(16, 40, 30, 0.24);
+}
+.card-theme-ochre {
+  --card-bg: #F2D88F;
+  --card-fg: #1F190C;
+  --card-muted: #5C4D2B;
+  --card-border: #CBB065;
+  --card-qr-border: rgba(31, 25, 12, 0.25);
+}
+.card-theme-slate {
+  --card-bg: #2A2F36;
+  --card-fg: #F2F4F7;
+  --card-muted: #AEB6C2;
+  --card-border: #49525E;
+  --card-qr-border: rgba(242, 244, 247, 0.25);
+}
+
+.card-surface {
+  background-color: var(--card-bg);
+  color: var(--card-fg);
+  border-color: var(--card-border);
+}
+
+.card-qr-frame {
+  background-color: var(--card-bg);
+  border-color: var(--card-qr-border);
+}
+
+.card-muted-text {
+  color: var(--card-muted);
+}
+
+.card-tex-blueprint {
+  background-image: linear-gradient(to right, rgba(239, 244, 250, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 244, 250, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.card-tex-bench-paper {
+  background-image: radial-gradient(rgba(99, 95, 87, 0.22) 0.8px, transparent 0.8px);
+  background-size: 16px 16px;
+}
+.card-tex-obsidian {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(244, 244, 242, 0.04) 0px,
+    rgba(244, 244, 242, 0.04) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+.card-tex-forest {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(236, 245, 240, 0.055) 0px,
+    rgba(236, 245, 240, 0.055) 1px,
+    transparent 1px,
+    transparent 12px
+  );
+}
+.card-tex-cobalt {
+  background-image: radial-gradient(rgba(245, 248, 255, 0.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.card-tex-terracotta {
+  background-image: linear-gradient(to right, rgba(255, 248, 245, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 248, 245, 0.05) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+.card-tex-mint-lab {
+  background-image: linear-gradient(to right, rgba(16, 40, 30, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 40, 30, 0.06) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.card-tex-ochre {
+  background-image: radial-gradient(rgba(31, 25, 12, 0.14) 0.9px, transparent 0.9px),
+    radial-gradient(rgba(31, 25, 12, 0.14) 0.9px, transparent 0.9px);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+.card-tex-slate {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(242, 244, 247, 0.05) 0px,
+    rgba(242, 244, 247, 0.05) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+}
+
+.swatch-dot {
+  background-color: var(--card-bg);
+  border-color: var(--card-border);
+}
+
 @media print {
   @page {
     size: auto;

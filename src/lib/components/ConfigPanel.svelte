@@ -486,8 +486,7 @@
               : 'text-on-surface-variant hover:text-on-surface border border-transparent'}"
           >
             <span
-              style="background-color: {t.swatch}; border-color: {t.ring};"
-              class="w-3 h-3 rounded-full border inline-flex items-center justify-center shrink-0"
+              class="card-theme-{t.id} swatch-dot w-3 h-3 rounded-full border inline-flex items-center justify-center shrink-0"
               aria-hidden="true"
             >
               {#if t.innerDot}

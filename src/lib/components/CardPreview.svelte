@@ -45,38 +45,8 @@
   const isCutout = $derived(editor.cardFormat === 'Print Cutout');
   const isDecorated = $derived(editor.cardDecor === 'decorated');
 
-  const cardSurfaceStyle = $derived.by(() => {
-    const base = `background-color: ${theme.bg}; color: ${theme.fg}; border-color: ${theme.border};`;
-    if (!isDecorated) return base;
-    if (editor.surfaceTheme === 'blueprint') {
-      return `${base} background-image: linear-gradient(to right, rgba(239, 244, 250, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(239, 244, 250, 0.06) 1px, transparent 1px); background-size: 20px 20px;`;
-    }
-    if (editor.surfaceTheme === 'bench-paper') {
-      return `${base} background-image: radial-gradient(rgba(99, 95, 87, 0.22) 0.8px, transparent 0.8px); background-size: 16px 16px;`;
-    }
-    if (editor.surfaceTheme === 'obsidian') {
-      return `${base} background-image: repeating-linear-gradient(to bottom, rgba(244, 244, 242, 0.04) 0px, rgba(244, 244, 242, 0.04) 1px, transparent 1px, transparent 6px);`;
-    }
-    if (editor.surfaceTheme === 'forest') {
-      return `${base} background-image: repeating-linear-gradient(45deg, rgba(236, 245, 240, 0.055) 0px, rgba(236, 245, 240, 0.055) 1px, transparent 1px, transparent 12px);`;
-    }
-    if (editor.surfaceTheme === 'cobalt') {
-      return `${base} background-image: radial-gradient(rgba(245, 248, 255, 0.22) 1px, transparent 1px); background-size: 20px 20px;`;
-    }
-    if (editor.surfaceTheme === 'terracotta') {
-      return `${base} background-image: linear-gradient(to right, rgba(255, 248, 245, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 248, 245, 0.05) 1px, transparent 1px); background-size: 10px 10px;`;
-    }
-    if (editor.surfaceTheme === 'mint-lab') {
-      return `${base} background-image: linear-gradient(to right, rgba(16, 40, 30, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(16, 40, 30, 0.06) 1px, transparent 1px); background-size: 12px 12px;`;
-    }
-    if (editor.surfaceTheme === 'ochre') {
-      return `${base} background-image: radial-gradient(rgba(31, 25, 12, 0.14) 0.9px, transparent 0.9px), radial-gradient(rgba(31, 25, 12, 0.14) 0.9px, transparent 0.9px); background-size: 14px 14px; background-position: 0 0, 7px 7px;`;
-    }
-    if (editor.surfaceTheme === 'slate') {
-      return `${base} background-image: repeating-linear-gradient(to right, rgba(242, 244, 247, 0.05) 0px, rgba(242, 244, 247, 0.05) 1px, transparent 1px, transparent 8px);`;
-    }
-    return base;
-  });
+  const cardThemeClass = $derived(`card-theme-${theme.id}`);
+  const cardTextureClass = $derived(isDecorated ? `card-tex-${theme.id}` : '');
 
   async function handleDownloadPng() {
     if (exportingPng) return;
@@ -250,8 +220,7 @@
       {/if}
 
       <article
-        style={cardSurfaceStyle}
-        class="relative w-full overflow-hidden {isWallpaper ? 'max-w-[300px] sm:max-w-[310px]' : 'max-w-sm'} rounded-md border p-4 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change"
+        class="card-surface {cardThemeClass} {cardTextureClass} relative w-full overflow-hidden {isWallpaper ? 'max-w-[300px] sm:max-w-[310px]' : 'max-w-sm'} rounded-md border p-4 sm:p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change"
       >
         {#if isDecorated && editor.surfaceTheme === 'obsidian'}
           <span class="pointer-events-none absolute top-0 left-0 right-0 h-[3px] bg-safety-orange" aria-hidden="true"></span>
@@ -334,10 +303,7 @@
               <span class="pointer-events-none absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 border-b-2 border-l-2 border-safety-orange" aria-hidden="true"></span>
               <span class="pointer-events-none absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 border-b-2 border-r-2 border-safety-orange" aria-hidden="true"></span>
             {/if}
-            <div
-              style="background-color: {theme.bg}; border-color: {theme.qrBorder};"
-              class="p-3 rounded-sm border"
-            >
+            <div class="card-qr-frame p-3 rounded-sm border">
               <svg
                 viewBox={`0 0 ${matrix.size} ${matrix.size}`}
                 class="w-40 h-40 sm:w-48 sm:h-48 block"
@@ -370,10 +336,7 @@
 
         <div class="border-t border-current/20 pt-3.5 pb-1 flex flex-col gap-3.5">
           <div class="flex flex-col gap-1">
-            <span
-              style="color: {theme.muted};"
-              class="font-label text-[10.5px] font-semibold tracking-wider uppercase"
-            >
+            <span class="card-muted-text font-label text-[10.5px] font-semibold tracking-wider uppercase">
               {meta.primaryLabel}
             </span>
             <span class="font-headline text-[22px] leading-tight font-bold tracking-tight break-all">
@@ -383,10 +346,7 @@
 
           <div class="flex items-end justify-between gap-gutter-sm">
             <div class="flex flex-col gap-1 min-w-0">
-              <span
-                style="color: {theme.muted};"
-                class="font-label text-[10.5px] font-semibold tracking-wider uppercase"
-              >
+              <span class="card-muted-text font-label text-[10.5px] font-semibold tracking-wider uppercase">
                 {meta.secondaryLabel}
               </span>
               <span class="font-mono text-[14px] leading-snug font-medium tabular-nums truncate">
@@ -402,10 +362,7 @@
             </span>
           </div>
 
-          <p
-            style="color: {theme.muted};"
-            class="font-body text-body-sm pt-2.5 border-t border-current/15"
-          >
+          <p class="card-muted-text font-body text-body-sm pt-2.5 border-t border-current/15">
             {meta.helperCopy}
           </p>
         </div>

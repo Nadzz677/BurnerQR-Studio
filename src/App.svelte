@@ -1,0 +1,159 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import Header from './lib/components/Header.svelte';
+  import QuickStartRibbon from './lib/components/QuickStartRibbon.svelte';
+  import ConfigPanel from './lib/components/ConfigPanel.svelte';
+  import CardPreview from './lib/components/CardPreview.svelte';
+  import VaultDrawer from './lib/components/VaultDrawer.svelte';
+  import EditorialSections from './lib/components/EditorialSections.svelte';
+  import Footer from './lib/components/Footer.svelte';
+  import {
+    buildPayload,
+    generateQrMatrix,
+    type EditorState,
+  } from './lib/qr/encoder';
+  import { vaultStore } from './lib/vault/vault.svelte';
+
+  const THEME_KEY = 'burnerqr-theme';
+
+  let theme = $state<'light' | 'dark'>('light');
+  let vaultOpen = $state(false);
+  let toastMessage = $state<string | null>(null);
+
+  let editor = $state<EditorState>({
+    mode: 'wifi',
+    wifi: {
+      ssid: 'BRAUN_LAB_5G',
+      password: 'Tactile-Grid-09!',
+      security: 'WPA2/WPA3',
+      hidden: false,
+    },
+    link: {
+      title: 'TEMP_DROP_04',
+      payload: 'https://drop.local/s/8841-alpha',
+    },
+    vcard: {
+      name: 'Dieter Lindqvist',
+      org: 'Kronberg Industrial',
+      phone: '+49 6173 90210',
+      email: 'dieter@kronberg.ch',
+    },
+    surfaceTheme: 'bench-paper',
+    qrStyle: 'square',
+    cardFormat: 'Standard Card',
+    ecc: 'H',
+    showPasswordOnCard: false,
+    timer: '24 Hours',
+  });
+
+  const payload = $derived(buildPayload(editor));
+  const matrix = $derived(generateQrMatrix(payload, editor.ecc));
+
+  function applyTheme(next: 'light' | 'dark') {
+    theme = next;
+    if (typeof document !== 'undefined') {
+      if (next === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(THEME_KEY, next);
+    }
+  }
+
+  function toggleTheme() {
+    applyTheme(theme === 'light' ? 'dark' : 'light');
+  }
+
+  function notify(msg: string) {
+    toastMessage = msg;
+  }
+
+  async function handleSaveToVault() {
+    const saved = await vaultStore.saveFromEditor(editor);
+    notify(`Saved "${saved.label}" to local vault (${saved.timer}).`);
+  }
+
+  async function handleLoadFromVault(id: string) {
+    const entry = await vaultStore.loadEntry(id);
+    if (!entry) return;
+
+    editor.mode = entry.mode;
+    editor.wifi = { ...entry.wifi };
+    editor.link = { ...entry.link };
+    editor.vcard = { ...entry.vcard };
+    editor.surfaceTheme = entry.surfaceTheme;
+    editor.qrStyle = entry.qrStyle;
+    editor.cardFormat = entry.cardFormat;
+    editor.ecc = entry.ecc;
+    editor.showPasswordOnCard = entry.showPasswordOnCard;
+    editor.timer = entry.timer;
+
+    vaultOpen = false;
+    notify(
+      entry.singleScan
+        ? `Loaded "${entry.label}" and wiped single-scan entry from vault.`
+        : `Loaded "${entry.label}" from local vault.`
+    );
+  }
+
+  async function handlePurgeFromVault(id: string) {
+    await vaultStore.purge(id);
+  }
+
+  onMount(() => {
+    if (typeof localStorage !== 'undefined') {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        applyTheme(savedTheme);
+      }
+    }
+    void vaultStore.init();
+
+    return () => {
+      vaultStore.destroy();
+    };
+  });
+</script>
+
+<div class="min-h-screen flex flex-col bg-surface workbench-dot-grid text-on-surface">
+  <Header
+    vaultCount={vaultStore.entries.length}
+    {theme}
+    onOpenVault={() => (vaultOpen = true)}
+    onToggleTheme={toggleTheme}
+  />
+
+  <QuickStartRibbon />
+
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-[55fr_45fr] min-h-0">
+    <ConfigPanel
+      bind:editor
+      onSaveToVault={handleSaveToVault}
+      onNotify={notify}
+    />
+
+    <CardPreview
+      {editor}
+      {matrix}
+      {toastMessage}
+      onDismissToast={() => (toastMessage = null)}
+      onNotify={notify}
+    />
+  </main>
+
+  <EditorialSections />
+
+  <Footer />
+
+  <VaultDrawer
+    open={vaultOpen}
+    entries={vaultStore.entries}
+    getCountdown={(entry) => vaultStore.getCountdown(entry)}
+    onClose={() => (vaultOpen = false)}
+    onLoad={handleLoadFromVault}
+    onPurge={handlePurgeFromVault}
+  />
+</div>

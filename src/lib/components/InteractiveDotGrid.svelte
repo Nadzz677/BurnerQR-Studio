@@ -15,14 +15,10 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const SPACING = 18;
-    const RADIUS = 135;
+    const RADIUS = 150;
     const BASE_DOT_R = 1.05;
-    const MAX_PUSH = 3.8;
+    const MAX_PUSH = 5.5;
 
     let width = 0;
     let height = 0;
@@ -71,7 +67,7 @@
           pointerY,
           RADIUS * 1.1
         );
-        aura.addColorStop(0, `rgba(${accentR}, ${accentG}, ${accentB}, ${0.07 * glowStrength})`);
+        aura.addColorStop(0, `rgba(${accentR}, ${accentG}, ${accentB}, ${0.11 * glowStrength})`);
         aura.addColorStop(1, `rgba(${accentR}, ${accentG}, ${accentB}, 0)`);
         ctx.fillStyle = aura;
         ctx.fillRect(
@@ -130,7 +126,7 @@
     }
 
     function tick() {
-      const targetGlow = pointerActive && !prefersReducedMotion ? 1 : 0;
+      const targetGlow = pointerActive ? 1 : 0;
       glowStrength += (targetGlow - glowStrength) * 0.16;
 
       if (pointerActive && pointerX < -500) {
@@ -168,7 +164,6 @@
     }
 
     function handlePointerMove(event: PointerEvent) {
-      if (prefersReducedMotion) return;
       targetX = event.clientX;
       targetY = event.clientY;
       pointerActive = true;

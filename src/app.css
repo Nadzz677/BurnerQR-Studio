@@ -258,13 +258,6 @@
   animation: rainbow-spin 4s linear infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rainbow-glow-pill::before,
-  .rainbow-glow-pill::after {
-    animation: none;
-  }
-}
-
 .card-theme-bench-paper {
   --card-bg: #F6F5F2;
   --card-fg: #1C1B18;

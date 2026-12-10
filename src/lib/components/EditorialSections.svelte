@@ -3,7 +3,7 @@
 <!-- Section 0A: Modes & Capabilities -->
 <section
   aria-labelledby="modes-capabilities-heading"
-  class="no-print border-t border-outline editorial-paper-band workbench-dot-grid-soft px-gutter-md lg:px-gutter-xl py-16"
+  class="no-print border-t border-outline editorial-paper-band px-gutter-md lg:px-gutter-xl py-16"
 >
   <div class="max-w-3xl mx-auto flex flex-col gap-gutter-lg">
     <div class="flex flex-col items-center text-center max-w-xl mx-auto gap-gutter-sm">
@@ -63,7 +63,7 @@
 <!-- Section 0B: What is BurnerQR? -->
 <section
   aria-labelledby="what-is-burnerqr-heading"
-  class="no-print border-t border-outline bg-surface workbench-dot-grid px-gutter-md lg:px-gutter-xl py-16"
+  class="no-print border-t border-outline px-gutter-md lg:px-gutter-xl py-16"
 >
   <div class="max-w-3xl mx-auto flex flex-col gap-gutter-lg">
     <div class="flex flex-col items-center text-center max-w-xl mx-auto gap-gutter-sm">
@@ -113,7 +113,7 @@
 <!-- Section 1: Why Use BurnerQR? -->
 <section
   aria-labelledby="why-burnerqr-heading"
-  class="no-print border-t border-outline editorial-paper-band workbench-dot-grid-soft px-gutter-md lg:px-gutter-xl py-16"
+  class="no-print border-t border-outline editorial-paper-band px-gutter-md lg:px-gutter-xl py-16"
 >
   <div class="max-w-3xl mx-auto flex flex-col gap-gutter-lg">
     <div class="flex flex-col items-center text-center max-w-xl mx-auto gap-gutter-sm">
@@ -187,7 +187,7 @@
 <!-- Section 2: Privacy & Safe Usage -->
 <section
   aria-labelledby="privacy-usage-heading"
-  class="no-print border-t border-outline bg-surface workbench-dot-grid px-gutter-md lg:px-gutter-xl py-16"
+  class="no-print border-t border-outline px-gutter-md lg:px-gutter-xl py-16"
 >
   <div class="max-w-3xl mx-auto flex flex-col gap-gutter-lg">
     <div class="flex flex-col items-center text-center max-w-xl mx-auto gap-gutter-sm">

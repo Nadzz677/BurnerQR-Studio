@@ -9,7 +9,7 @@
   --workbench-on-surface-variant: #635F57;
   --workbench-outline: #D6D2C9;
   --workbench-outline-variant: #C8C3B8;
-  --workbench-editorial-band: #F4F2ED;
+  --workbench-editorial-band: rgba(244, 242, 237, 0.35);
   --workbench-dot: #D5D1C8;
   --workbench-dot-soft: rgba(200, 195, 184, 0.42);
   --workbench-backdrop: rgba(234, 232, 227, 0.82);
@@ -24,7 +24,7 @@
   --workbench-on-surface-variant: #A39E93;
   --workbench-outline: #32302B;
   --workbench-outline-variant: #44413A;
-  --workbench-editorial-band: #181714;
+  --workbench-editorial-band: rgba(24, 23, 20, 0.35);
   --workbench-dot: #292723;
   --workbench-dot-soft: rgba(68, 65, 58, 0.36);
   --workbench-backdrop: rgba(21, 21, 19, 0.82);

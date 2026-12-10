@@ -1,7 +1,7 @@
 <script lang="ts"></script>
 
 <footer
-  class="no-print border-t border-outline editorial-paper-band workbench-dot-grid-soft px-gutter-md lg:px-gutter-xl py-10 lg:py-12"
+  class="no-print border-t border-outline editorial-paper-band px-gutter-md lg:px-gutter-xl py-10 lg:py-12"
 >
   <div class="w-full flex flex-col gap-gutter-lg">
     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-gutter-lg">

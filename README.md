@@ -29,9 +29,9 @@ A 100% client-side, offline-first Progressive Web App (PWA) for generating priva
 
 ## Live Preview
 
-![BurnerQR Studio Live Preview](./docs/preview.jpg)
+![BurnerQR Studio Live Preview](./docs/preview.png)
 
-*BurnerQR Studio workbench in dark mode featuring the Blueprint card theme (Decorated visuals), Leaf QR module style, Square format, vCard 3.0 contact layout, and live WCAG contrast verification.*
+*BurnerQR Studio workbench in dark mode featuring the Blueprint card theme (Minimal visuals), Leaf QR module style, Standard format, vCard 3.0 contact layout, interactive cursor-hover dot glow, and nonstop rainbow Download PNG button.*
 
 ---
 

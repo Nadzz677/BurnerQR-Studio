@@ -162,6 +162,40 @@
     background-color: #E84C14;
     color: #11110F;
   }
+
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--workbench-outline-variant) var(--workbench-surface);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--workbench-surface);
+  border-left: 1px solid var(--workbench-outline);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--workbench-outline-variant);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #E84C14;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: #D44210;
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--workbench-surface);
 }
 
 .workbench-dot-grid {

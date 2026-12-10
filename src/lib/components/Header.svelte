@@ -35,10 +35,10 @@
 >
   <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
     <div
-      class="w-7 h-7 rounded bg-obsidian-dark flex items-center justify-center shrink-0"
+      class="w-8 h-8 sm:w-9 sm:h-9 rounded bg-obsidian-dark border border-outline-variant/60 flex items-center justify-center shrink-0 shadow-sm"
       aria-hidden="true"
     >
-      <svg viewBox="0 0 20 20" class="w-4 h-4" fill="none">
+      <svg viewBox="0 0 20 20" class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none">
         <path
           d="M3 7V3H7M13 3H17V7M17 13V17H13M7 17H3V13"
           stroke="#F6F5F2"
@@ -48,18 +48,18 @@
         <rect x="8" y="8" width="4" height="4" fill="#E84C14" />
       </svg>
     </div>
-    <div class="flex flex-col">
-      <div class="flex items-center gap-gutter-xs">
-        <span class="font-headline text-title-md font-bold tracking-tight text-on-surface">
-          BurnerQR
+    <div class="flex flex-col gap-0.5">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <span class="font-headline text-[18px] sm:text-[21px] font-extrabold tracking-tight leading-none text-on-surface">
+          Burner<span class="text-safety-orange">QR</span>
         </span>
         <span
-          class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-surface-container-low border border-outline text-on-surface-variant uppercase"
+          class="font-mono text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] px-1.5 py-0.5 rounded-sm bg-safety-orange/12 border border-safety-orange/40 text-safety-orange uppercase leading-none"
         >
           STUDIO
         </span>
       </div>
-      <span class="hidden sm:block font-body text-body-sm text-on-surface-variant">
+      <span class="hidden sm:block font-body text-[11.5px] leading-tight text-on-surface-variant">
         Offline Wi-Fi &amp; Ephemeral QR Workbench
       </span>
     </div>
